@@ -1,15 +1,18 @@
 import { useState, useEffect } from "react";
 import SearchBar from "../ui/SearchBar";
+import { useLang } from "../../i18n/LanguageContext";
+import { ROUTES } from "../../lib/navigation";
 import "./Navbar.css";
 
 const NAV_LINKS = [
-  { label: "Collection",  page: "catalogue"  },
-  { label: "Nouveautés",  page: "nouveautes" },
-  { label: "Promotions",  page: "promotions" },
-  { label: "À propos",    page: "about"      },
+  { key: "nav.collection", page: "catalogue" },
+  { key: "nav.new",        page: "nouveautes" },
+  { key: "nav.promotions", page: "promotions" },
+  { key: "nav.about",      page: "about" },
 ];
 
-export default function Navbar({ cartCount = 0, navigate, currentPage, onCartOpen, user, onLogout }) {
+export default function Navbar({ cartCount = 0, navigate, currentPath = "/", onCartOpen, user, onLogout }) {
+  const { t, toggleLang } = useLang();
   const [scrolled, setScrolled]     = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -20,44 +23,60 @@ export default function Navbar({ cartCount = 0, navigate, currentPage, onCartOpe
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  const handleNavigate = (page) => { setDrawerOpen(false); navigate(page); };
+  useEffect(() => setDrawerOpen(false), [currentPath]);
 
-  // ← redirige admin vers dashboard admin, client vers account
-  const handleAccountClick = () => {
-    if (!user) { handleNavigate("login"); return; }
-    if (user.is_staff) { handleNavigate("admin"); return; }
-    handleNavigate("account");
-  };
+  const isActive = (page) => currentPath.startsWith(ROUTES[page]);
+  const handleNavigate = (page) => { setDrawerOpen(false); navigate(page); };
+  const accountPage = user ? (user.is_staff ? "admin" : "account") : "login";
+  const accountLabel = user ? (user.is_staff ? t("nav.admin") : user.firstName || t("nav.account")) : t("nav.login");
 
   return (
     <>
       <nav className={`navbar ${scrolled ? "navbar--scrolled" : ""}`}>
-        <button className="navbar__logo" onClick={() => handleNavigate("home")}>Abayas<span>Vente</span></button>
+        <a href="/" className="navbar__logo" onClick={(e) => { e.preventDefault(); handleNavigate("home"); }}>
+          Abayas<span>Vente</span>
+        </a>
+
         <ul className="navbar__links">
           {NAV_LINKS.map((link) => (
-            <li key={link.label}>
-              <button
-                className={`navbar__link ${currentPage === link.page ? "navbar__link--active" : ""}`}
-                onClick={() => handleNavigate(link.page)}>{link.label}</button>
+            <li key={link.page}>
+              <a
+                href={ROUTES[link.page]}
+                className={`navbar__link ${isActive(link.page) ? "navbar__link--active" : ""}`}
+                onClick={(e) => { e.preventDefault(); handleNavigate(link.page); }}
+              >
+                {t(link.key)}
+              </a>
             </li>
           ))}
         </ul>
+
         <div className="navbar__actions">
-          <button className="navbar__icon" onClick={() => setSearchOpen(true)}>🔍</button>
+          <button className="navbar__icon navbar__lang" onClick={toggleLang} title="Langue / اللغة">
+            {t("nav.language")}
+          </button>
+          <button className="navbar__icon" onClick={() => setSearchOpen(true)} aria-label={t("nav.search")}>🔍</button>
+          {user && !user.is_staff && (
+            <button className="navbar__icon" onClick={() => handleNavigate("favorites")} aria-label={t("nav.favorites")} title={t("nav.favorites")}>♡</button>
+          )}
           <button
-            className={`navbar__icon ${(currentPage === "account" || currentPage === "admin") ? "navbar__icon--active" : ""}`}
-            onClick={handleAccountClick}
-            title={user ? (user.is_staff ? "Administration" : user.firstName) : "Se connecter"}>
+            className={`navbar__icon ${(currentPath.startsWith("/compte") || currentPath.startsWith("/admin")) ? "navbar__icon--active" : ""}`}
+            onClick={() => handleNavigate(accountPage)}
+            title={accountLabel}
+            aria-label={accountLabel}
+          >
             {user?.is_staff ? "⚙️" : "👤"}
           </button>
-          {user && <button className="navbar__icon" onClick={onLogout} title="Se déconnecter">🚪</button>}
+          {user && <button className="navbar__icon" onClick={onLogout} title={t("nav.logout")} aria-label={t("nav.logout")}>🚪</button>}
           <button className="navbar__cart" onClick={onCartOpen}>
-            🛒 <span className="navbar__cart-label">Panier</span>
+            🛒 <span className="navbar__cart-label">{t("nav.cart")}</span>
             {cartCount > 0 && <span className="navbar__cart-count">{cartCount}</span>}
           </button>
           <button
             className={`navbar__hamburger ${drawerOpen ? "navbar__hamburger--open" : ""}`}
-            onClick={() => setDrawerOpen(v => !v)}>
+            onClick={() => setDrawerOpen((v) => !v)}
+            aria-label="Menu"
+          >
             <span /><span /><span />
           </button>
         </div>
@@ -66,25 +85,33 @@ export default function Navbar({ cartCount = 0, navigate, currentPage, onCartOpe
       <div className={`navbar__drawer ${drawerOpen ? "navbar__drawer--open" : ""}`}>
         <div className="navbar__drawer-links">
           {NAV_LINKS.map((link) => (
-            <button key={link.label}
-              className={`navbar__drawer-link ${currentPage === link.page ? "navbar__drawer-link--active" : ""}`}
-              onClick={() => handleNavigate(link.page)}>{link.label}</button>
+            <button
+              key={link.page}
+              className={`navbar__drawer-link ${isActive(link.page) ? "navbar__drawer-link--active" : ""}`}
+              onClick={() => handleNavigate(link.page)}
+            >
+              {t(link.key)}
+            </button>
           ))}
         </div>
         <div className="navbar__drawer-actions">
-          <button className="navbar__drawer-link" onClick={handleAccountClick}>
-            {user?.is_staff ? "⚙️ Administration" : `👤 ${user ? user.firstName : "Se connecter"}`}
+          <button className="navbar__drawer-link" onClick={() => handleNavigate(accountPage)}>
+            {user?.is_staff ? "⚙️" : "👤"} {accountLabel}
           </button>
+          {user && !user.is_staff && (
+            <button className="navbar__drawer-link" onClick={() => handleNavigate("favorites")}>♡ {t("nav.favorites")}</button>
+          )}
           {user && (
             <button className="navbar__drawer-link" onClick={() => { setDrawerOpen(false); onLogout(); }}>
-              🚪 Se déconnecter
+              🚪 {t("nav.logout")}
             </button>
           )}
           <button className="navbar__drawer-link" onClick={() => { setDrawerOpen(false); setSearchOpen(true); }}>
-            🔍 Rechercher
+            🔍 {t("nav.search")}
           </button>
+          <button className="navbar__drawer-link" onClick={toggleLang}>🌐 {t("nav.language")}</button>
           <button className="navbar__drawer-cart" onClick={() => { setDrawerOpen(false); onCartOpen(); }}>
-            🛒 Panier {cartCount > 0 && <span className="navbar__cart-count">{cartCount}</span>}
+            🛒 {t("nav.cart")} {cartCount > 0 && <span className="navbar__cart-count">{cartCount}</span>}
           </button>
         </div>
       </div>

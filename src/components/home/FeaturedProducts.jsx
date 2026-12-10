@@ -1,28 +1,30 @@
 // src/components/home/FeaturedProducts.jsx
-import { useAuth } from "../../context/AuthContext";
+import { useLang } from "../../i18n/LanguageContext";
+import { formatPrice, localized } from "../../lib/format";
+import { isOutOfStock, needsOptions, quickAdd } from "../../lib/quickAdd";
 import { useFeaturedProducts } from "../../hooks/useHomePage";
 import "./FeaturedProducts.css";
 import "./ProductCard.css";
 
-function ProductCard({ product, onAddToCart, navigate, isAuthenticated }) {
-  const { id, name, category, price, old_price, badge, primary_image, discount_percent } = product;
-  const formatPrice = (p) => new Intl.NumberFormat("fr-DZ").format(p) + " DA";
+function ProductCard({ product, onAddToCart, navigate }) {
+  const { t, lang } = useLang();
+  const { id, category, price, old_price, badge, primary_image, discount_percent } = product;
+  const rupture = isOutOfStock(product);
 
   const handleAddToCart = (e) => {
     e.stopPropagation();
-    if (!isAuthenticated) { navigate("login"); return; }
-    onAddToCart(product);
+    quickAdd(product, { onAddToCart, navigate });
   };
 
   return (
     <article
       className={`product-card product-card--anim-${(id % 4) + 1}`}
-      onClick={() => navigate && navigate("product", product)}
+      onClick={() => navigate("product", product)}
       style={{ cursor: "pointer" }}
     >
       <div className="product-card__img">
         {primary_image ? (
-          <img src={primary_image} alt={name} style={{ width:"100%", height:"100%", objectFit:"cover" }} />
+          <img src={primary_image} alt={localized(product, "name", lang)} loading="lazy" style={{ width:"100%", height:"100%", objectFit:"cover" }} />
         ) : (
           <div className="product-card__placeholder">
             <span className="product-card__placeholder-icon">✦</span>
@@ -30,24 +32,25 @@ function ProductCard({ product, onAddToCart, navigate, isAuthenticated }) {
         )}
         {badge && (
           <span className={`product-card__badge product-card__badge--${badge}`}>
-            {badge === "new" ? "Nouveau" : `-${discount_percent}%`}
+            {badge === "new" ? t("product.new") : discount_percent ? `-${discount_percent}%` : "Promo"}
           </span>
         )}
       </div>
       <div className="product-card__info">
-        <p className="product-card__category">{category?.name || category}</p>
-        <h3 className="product-card__name">{name}</h3>
+        <p className="product-card__category">{localized(category, "name", lang)}</p>
+        <h3 className="product-card__name">{localized(product, "name", lang)}</h3>
         <div className="product-card__footer">
           <div className="product-card__pricing">
-            <span className="product-card__price">{formatPrice(price)}</span>
-            {old_price && <span className="product-card__price-old">{formatPrice(old_price)}</span>}
+            <span className="product-card__price">{formatPrice(price, lang)}</span>
+            {old_price && <span className="product-card__price-old">{formatPrice(old_price, lang)}</span>}
           </div>
           <button
             className="product-card__add-btn"
             onClick={handleAddToCart}
-            title={!isAuthenticated ? "Connectez-vous pour acheter" : ""}
+            disabled={rupture}
+            title={rupture ? t("product.outOfStock") : needsOptions(product) ? t("product.chooseOptions") : t("product.addToCart")}
           >
-            {isAuthenticated ? "+" : "🔒"}
+            +
           </button>
         </div>
       </div>
@@ -69,14 +72,14 @@ function SkeletonCard() {
 }
 
 export default function FeaturedProducts({ onAddToCart, navigate }) {
-  const { isAuthenticated } = useAuth();
+  const { t } = useLang();
   const { products, loading, error } = useFeaturedProducts();
 
   return (
     <section className="featured" id="featured">
       <div className="section-header">
-        <span className="section-tag">Sélection Curatée</span>
-        <h2 className="section-title">Produits <em>Vedettes</em></h2>
+        <span className="section-tag">{t("home.featuredTag")}</span>
+        <h2 className="section-title" dangerouslySetInnerHTML={{ __html: t("home.featuredTitle") }} />
         <div className="section-line" />
       </div>
 
@@ -92,7 +95,6 @@ export default function FeaturedProducts({ onAddToCart, navigate }) {
               product={product}
               onAddToCart={onAddToCart}
               navigate={navigate}
-              isAuthenticated={isAuthenticated}
             />
           ))
         )}
@@ -100,7 +102,7 @@ export default function FeaturedProducts({ onAddToCart, navigate }) {
 
       <div className="featured__more">
         <button className="btn btn--outline" onClick={() => navigate && navigate("catalogue")}>
-          Voir toute la collection →
+          {t("home.seeAll")}
         </button>
       </div>
     </section>

@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { useAuth } from "../../context/AuthContext";
 import { getOrders } from "../../services/orderService";
 import "./AccountDashboard.css";
 

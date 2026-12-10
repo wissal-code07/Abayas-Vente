@@ -1,17 +1,15 @@
 import { useState, useEffect } from "react";
-import { useAuth } from "../../context/AuthContext";
+import { getCheckoutConfig } from "../../services/orderService";
+import { apiError } from "../../lib/format";
 import { getAddresses, createAddress, updateAddress, deleteAddress, setDefaultAddress } from "../../services/authService";
 import "./AccountAddresses.css";
 
-const WILAYAS = [
-  "Alger (16)", "Oran (31)", "Constantine (25)", "Annaba (23)",
-  "Blida (09)", "Tizi Ouzou (15)", "Sétif (19)", "Sidi Bel Abbès (22)"
-];
 
-const emptyForm = { label: "", firstName: "", lastName: "", address: "", city: "", wilaya: "", phone: "" };
+
+const emptyForm = { label: "", first_name: "", last_name: "", address: "", city: "", wilaya: "", phone: "" };
 
 export default function AccountAddresses() {
-  const { user, setUser } = useAuth();
+  const [wilayas, setWilayas] = useState([]);
   const [addresses, setAddresses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -21,6 +19,7 @@ export default function AccountAddresses() {
 
   useEffect(() => {
     loadAddresses();
+    getCheckoutConfig().then((c) => setWilayas(c.wilayas)).catch(() => {});
   }, []);
 
   const loadAddresses = async () => {
@@ -44,12 +43,12 @@ export default function AccountAddresses() {
 
   const validate = () => {
     const e = {};
-    if (!form.firstName.trim()) e.firstName = "Requis";
-    if (!form.lastName.trim())  e.lastName  = "Requis";
+    if (!form.first_name.trim()) e.first_name = "Requis";
+    if (!form.last_name.trim())  e.last_name  = "Requis";
     if (!form.address.trim())   e.address   = "Requis";
     if (!form.city.trim())      e.city      = "Requis";
     if (!form.wilaya)           e.wilaya    = "Sélectionnez une wilaya";
-    if (!form.phone.trim())     e.phone     = "Requis";
+    if (!/^\+?[\d\s.-]{9,20}$/.test(form.phone)) e.phone = "Numéro invalide";
     return e;
   };
 
@@ -67,19 +66,17 @@ export default function AccountAddresses() {
         await createAddress(form);
       }
       await loadAddresses(); // recharger la liste après modification
-      setUser({ ...user });  // mettre à jour le contexte
       resetForm();
     } catch (err) {
-      console.error(err);
-      alert("Erreur lors de l'enregistrement de l'adresse.");
+      setErrors({ form: apiError(err) });
     }
   };
 
   const handleEdit = (addr) => {
     setForm({
       label: addr.label || "",
-      firstName: addr.firstName,
-      lastName: addr.lastName,
+      first_name: addr.first_name,
+      last_name: addr.last_name,
       address: addr.address,
       city: addr.city,
       wilaya: addr.wilaya,
@@ -94,7 +91,6 @@ export default function AccountAddresses() {
       try {
         await deleteAddress(id);
         await loadAddresses();
-        setUser({ ...user });
       } catch (err) {
         console.error(err);
         alert("Impossible de supprimer.");
@@ -106,7 +102,6 @@ export default function AccountAddresses() {
     try {
       await setDefaultAddress(id);
       await loadAddresses();
-      setUser({ ...user });
     } catch (err) {
       console.error(err);
       alert("Impossible de définir cette adresse par défaut.");
@@ -143,15 +138,15 @@ export default function AccountAddresses() {
             </div>
           </div>
           <div className="acc-addresses__form-row acc-addresses__form-row--2">
-            <div className={`acc-addresses__field ${errors.firstName ? "acc-addresses__field--error" : ""}`}>
+            <div className={`acc-addresses__field ${errors.first_name ? "acc-addresses__field--error" : ""}`}>
               <label className="acc-addresses__label">Prénom *</label>
-              <input className="acc-addresses__input" type="text" value={form.firstName} onChange={setField("firstName")} />
-              {errors.firstName && <p className="acc-addresses__error">{errors.firstName}</p>}
+              <input className="acc-addresses__input" type="text" value={form.first_name} onChange={setField("first_name")} />
+              {errors.first_name && <p className="acc-addresses__error">{errors.first_name}</p>}
             </div>
-            <div className={`acc-addresses__field ${errors.lastName ? "acc-addresses__field--error" : ""}`}>
+            <div className={`acc-addresses__field ${errors.last_name ? "acc-addresses__field--error" : ""}`}>
               <label className="acc-addresses__label">Nom *</label>
-              <input className="acc-addresses__input" type="text" value={form.lastName} onChange={setField("lastName")} />
-              {errors.lastName && <p className="acc-addresses__error">{errors.lastName}</p>}
+              <input className="acc-addresses__input" type="text" value={form.last_name} onChange={setField("last_name")} />
+              {errors.last_name && <p className="acc-addresses__error">{errors.last_name}</p>}
             </div>
           </div>
           <div className={`acc-addresses__field ${errors.address ? "acc-addresses__field--error" : ""}`}>
@@ -169,7 +164,8 @@ export default function AccountAddresses() {
               <label className="acc-addresses__label">Wilaya *</label>
               <select className="acc-addresses__input acc-addresses__select" value={form.wilaya} onChange={setField("wilaya")}>
                 <option value="">Sélectionner...</option>
-                {WILAYAS.map(w => <option key={w} value={w}>{w}</option>)}
+                {wilayas.map(w => <option key={w.code} value={w.name}>{String(w.code).padStart(2, "0")} - {w.name}</option>)}
+                {form.wilaya && !wilayas.some(w => w.name === form.wilaya) && <option value={form.wilaya}>{form.wilaya}</option>}
               </select>
               {errors.wilaya && <p className="acc-addresses__error">{errors.wilaya}</p>}
             </div>
@@ -179,6 +175,7 @@ export default function AccountAddresses() {
             <input className="acc-addresses__input" type="tel" placeholder="+213 555 000 000" value={form.phone} onChange={setField("phone")} />
             {errors.phone && <p className="acc-addresses__error">{errors.phone}</p>}
           </div>
+          {errors.form && <p className="acc-addresses__error">{errors.form}</p>}
           <div className="acc-addresses__form-actions">
             <button type="submit" className="btn btn--primary">{editId ? "Enregistrer" : "Ajouter l'adresse"}</button>
             <button type="button" className="btn btn--outline" onClick={resetForm}>Annuler</button>
@@ -188,16 +185,16 @@ export default function AccountAddresses() {
 
       <div className="acc-addresses__grid">
         {addresses.map(addr => (
-          <div key={addr.id} className={`acc-addresses__card ${addr.default ? "acc-addresses__card--default" : ""}`}>
-            {addr.default && <span className="acc-addresses__default-badge">Par défaut</span>}
+          <div key={addr.id} className={`acc-addresses__card ${addr.is_default ? "acc-addresses__card--default" : ""}`}>
+            {addr.is_default && <span className="acc-addresses__default-badge">Par défaut</span>}
             {addr.label && <p className="acc-addresses__card-label">{addr.label}</p>}
-            <p className="acc-addresses__card-name">{addr.firstName} {addr.lastName}</p>
+            <p className="acc-addresses__card-name">{addr.first_name} {addr.last_name}</p>
             <p className="acc-addresses__card-text">{addr.address}</p>
             <p className="acc-addresses__card-text">{addr.city}, {addr.wilaya}</p>
             <p className="acc-addresses__card-text">{addr.phone}</p>
             <div className="acc-addresses__card-actions">
               <button className="acc-addresses__card-btn" onClick={() => handleEdit(addr)}>Modifier</button>
-              {!addr.default && (
+              {!addr.is_default && (
                 <>
                   <button className="acc-addresses__card-btn" onClick={() => handleSetDefault(addr.id)}>Définir par défaut</button>
                   <button className="acc-addresses__card-btn acc-addresses__card-btn--delete" onClick={() => handleDelete(addr.id)}>Supprimer</button>

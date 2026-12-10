@@ -1,19 +1,24 @@
 // src/pages/CataloguePage.jsx
-// Remplacez votre fichier existant par celui-ci
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useProducts, useProductFilters } from "../hooks/useProducts";
-import { useAuth } from "../context/AuthContext";
 import CatalogueSidebar from "../components/catalogue/CatalogueSidebar";
 import CatalogueTopBar from "../components/catalogue/CatalogueTopBar";
 import CatalogueCard from "../components/catalogue/CatalogueCard";
 import CataloguePagination from "../components/catalogue/CataloguePagination";
 import CatalogueEmpty from "../components/catalogue/CatalogueEmpty";
 import ActiveFilters from "../components/catalogue/ActiveFilters";
+import { PRICE_RANGE } from "../data/CatalogueData";
+import { useLang } from "../i18n/LanguageContext";
 import "./CataloguePage.css";
 
+const PRICE_MAX = PRICE_RANGE.max;
+
 export default function CataloguePage({ onAddToCart, navigate }) {
-  const { isAuthenticated } = useAuth();
+  const { t } = useLang();
+  const [params, setParams] = useSearchParams();
+  const search = params.get("q") || "";
 
   const [viewMode, setViewMode]         = useState("grid");
   const [showFilters, setShowFilters]   = useState(false);
@@ -22,18 +27,21 @@ export default function CataloguePage({ onAddToCart, navigate }) {
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedSizes, setSelectedSizes]       = useState([]);
   const [selectedColors, setSelectedColors]     = useState([]);
-  const [priceRange, setPriceRange]             = useState([0, 12000]);
+  const [priceRange, setPriceRange]             = useState([0, PRICE_MAX]);
 
   const { categories, colors, sizes } = useProductFilters();
 
+  useEffect(() => { setCurrentPage(1); }, [search]);
+
   const apiParams = {
     page:     currentPage,
-    ordering: sortBy === "price_asc" ? "price" : sortBy === "price_desc" ? "-price" : "-created_at",
+    ordering: { price_asc: "price", price_desc: "-price", popular: "-sold" }[sortBy] || "-created_at",
     ...(selectedCategory && { category: selectedCategory }),
-    ...(selectedSizes.length > 0 && { size: selectedSizes[0] }),
-    ...(selectedColors.length > 0 && { color: selectedColors[0] }),
+    ...(search && { search }),
+    ...(selectedSizes.length > 0 && { size: selectedSizes.join(",") }),
+    ...(selectedColors.length > 0 && { color: selectedColors.join(",") }),
     ...(priceRange[0] > 0 && { min_price: priceRange[0] }),
-    ...(priceRange[1] < 12000 && { max_price: priceRange[1] }),
+    ...(priceRange[1] < PRICE_MAX && { max_price: priceRange[1] }),
   };
 
   const { products, loading, error, totalCount, totalPages } = useProducts(apiParams);
@@ -45,18 +53,20 @@ export default function CataloguePage({ onAddToCart, navigate }) {
     (selectedCategory ? 1 : 0) +
     selectedSizes.length +
     selectedColors.length +
-    ((priceRange[0] > 0 || priceRange[1] < 12000) ? 1 : 0);
+    ((priceRange[0] > 0 || priceRange[1] < PRICE_MAX) ? 1 : 0) +
+    (search ? 1 : 0);
 
   const resetFilters = () => {
     setSelectedCategory(""); setSelectedSizes([]); setSelectedColors([]);
-    setPriceRange([0, 12000]); setSortBy("newest"); setCurrentPage(1);
+    setPriceRange([0, PRICE_MAX]); setSortBy("newest"); setCurrentPage(1);
+    if (search) setParams({});
   };
 
   return (
     <div className="catalogue-page">
       <div className="catalogue-page__hero">
-        <span className="catalogue-page__hero-tag">Notre Boutique</span>
-        <h1 className="catalogue-page__hero-title">La <em>Collection</em></h1>
+        <span className="catalogue-page__hero-tag">{t("cat.tag")}</span>
+        <h1 className="catalogue-page__hero-title" dangerouslySetInnerHTML={{ __html: t("cat.title") }} />
         <div className="catalogue-page__hero-line" />
       </div>
 
@@ -65,7 +75,7 @@ export default function CataloguePage({ onAddToCart, navigate }) {
           className="catalogue-page__filter-toggle"
           onClick={() => setShowFilters(v => !v)}
         >
-          {showFilters ? "✕ Masquer les filtres" : `⚙ Filtres${activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}`}
+          {showFilters ? t("cat.hideFilters") : `${t("cat.showFilters")}${activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}`}
         </button>
 
         {(showFilters || window.innerWidth > 768) && (
@@ -88,6 +98,11 @@ export default function CataloguePage({ onAddToCart, navigate }) {
             viewMode={viewMode}
             setViewMode={setViewMode}
           />
+          {search && (
+            <p className="catalogue-page__search-info">
+              « {search} » <button className="btn btn--outline" style={{ padding: "6px 12px", marginInlineStart: 8 }} onClick={() => setParams({})}>✕</button>
+            </p>
+          )}
           <ActiveFilters
             selectedCategory={selectedCategory}
             setSelectedCategory={(v) => { setSelectedCategory(v); setCurrentPage(1); }}
@@ -99,14 +114,14 @@ export default function CataloguePage({ onAddToCart, navigate }) {
           {loading && (
             <div className="catalogue-page__loading">
               <div className="catalogue-page__spinner" />
-              <p>Chargement des produits...</p>
+              <p>{t("common.loading")}</p>
             </div>
           )}
 
           {error && !loading && (
             <div className="catalogue-page__error">
               <p>{error}</p>
-              <button className="btn btn--outline" onClick={resetFilters}>Réessayer</button>
+              <button className="btn btn--outline" onClick={resetFilters}>{t("common.retry")}</button>
             </div>
           )}
 
@@ -122,7 +137,6 @@ export default function CataloguePage({ onAddToCart, navigate }) {
                     viewMode={viewMode}
                     onAddToCart={onAddToCart}
                     navigate={navigate}
-                    isAuthenticated={isAuthenticated}
                   />
                 ))}
               </div>

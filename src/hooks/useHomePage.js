@@ -43,7 +43,7 @@ export function usePromoProducts() {
   const [loading, setLoading]   = useState(true);
 
   useEffect(() => {
-    getProducts({ badge: "promo", page: 1 })
+    getProducts({ promo: true, page: 1 })
       .then(data => setProducts((data.results || []).slice(0, 2)))
       .catch(console.error)
       .finally(() => setLoading(false));

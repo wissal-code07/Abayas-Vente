@@ -1,31 +1,18 @@
 import api from "./api";
 
-// ── Créer une commande ──
-export const createOrder = async (orderData) => {
-  // orderData: {
-  //   items: [{ product_id, quantity, size, color }],
-  //   shipping_name, shipping_address, shipping_city,
-  //   shipping_wilaya, shipping_phone,
-  //   delivery_method, payment_method, notes
-  // }
-  const response = await api.post("/orders/", orderData);
-  return response.data;
-};
+// Wilayas, modes de livraison et de paiement disponibles
+export const getCheckoutConfig = async () => (await api.get("/orders/config/")).data;
 
-// ── Liste des commandes de l'utilisateur ──
+// Calcul du total (livraison selon la wilaya, code promo) sans créer de commande
+export const getQuote = async (payload) => (await api.post("/orders/quote/", payload)).data;
+
+// items: [{ product_id, quantity, size, color }], wilaya_code, delivery_method, payment_method, coupon_code…
+export const createOrder = async (orderData) => (await api.post("/orders/", orderData)).data;
+
 export const getOrders = async () => {
-  const response = await api.get("/orders/");
-  return response.data;
+  const { data } = await api.get("/orders/", { params: { page_size: 100 } });
+  return Array.isArray(data) ? data : data.results || [];
 };
-
-// ── Détail d'une commande ──
-export const getOrder = async (id) => {
-  const response = await api.get(`/orders/${id}/`);
-  return response.data;
-};
-
-// ── Annuler une commande ──
-export const cancelOrder = async (id) => {
-  const response = await api.post(`/orders/${id}/cancel/`);
-  return response.data;
-};
+export const getOrder = async (id) => (await api.get(`/orders/${id}/`)).data;
+export const cancelOrder = async (id) => (await api.post(`/orders/${id}/cancel/`)).data;
+export const payOrder = async (id) => (await api.post(`/orders/${id}/pay/`)).data;

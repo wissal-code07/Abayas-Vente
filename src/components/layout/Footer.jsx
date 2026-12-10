@@ -1,61 +1,48 @@
-import { footerLinks } from "../../data/mockData";
+import { useLang } from "../../i18n/LanguageContext";
+import { ROUTES } from "../../lib/navigation";
 import "./Footer.css";
 
 export default function Footer({ navigate }) {
+  const { t } = useLang();
+  const columns = [
+    { title: t("footer.navigation"), links: [
+      ["nav.home", "home"], ["nav.collection", "catalogue"], ["nav.new", "nouveautes"], ["nav.promotions", "promotions"],
+    ] },
+    { title: t("footer.account"), links: [
+      ["auth.login", "login"], ["auth.register", "register"], ["account.orders", "orders"], ["account.favorites", "favorites"],
+    ] },
+  ];
+
   return (
     <footer className="footer">
       <div className="footer__grid">
-        {/* Marque */}
         <div>
           <div className="footer__brand">Abayas Vente</div>
-          <p className="footer__desc">
-            Votre destination premium pour les abayas artisanales.
-            Élégance, qualité et modernité réunies.
-          </p>
+          <p className="footer__desc">{t("footer.desc")}</p>
         </div>
-
-        {/* Colonnes de liens */}
-        {Object.entries(footerLinks).map(([title, links]) => (
-          <div key={title}>
-            <p className="footer__heading">{title}</p>
+        {columns.map((col) => (
+          <div key={col.title}>
+            <p className="footer__heading">{col.title}</p>
             <ul className="footer__links">
-              {links.map((link) => (
-                <li key={link}>
-                  <a
-                    href="#"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      if (link === "Accueil")       navigate("home");
-                      else if (link === "Collection") navigate("collection");
-                      else if (
-                               link === "Nouveautés") navigate("nouveautes");
-                      else if (
-                               link === "Promotions") navigate("promotions");
-                      else if (link === "Mes commandes" ||
-                               link === "Mes adresses" ||
-                               link === "Mon profil")  navigate("account");
-                      else if (link === "Connexion")   navigate("login");
-                      else if (link === "Inscription") navigate("register");
-                    }}
-                  >
-                    {link}
-                  </a>
+              {col.links.map(([key, page]) => (
+                <li key={key}>
+                  <a href={ROUTES[page]} onClick={(e) => { e.preventDefault(); navigate(page); }}>{t(key)}</a>
                 </li>
               ))}
             </ul>
           </div>
         ))}
-      </div>
-
-      <div className="footer__bottom">
-        <p className="footer__copy">
-          © 2026 Abayas Vente — Tous droits réservés
-        </p>
-        <div className="footer__socials">
-          <a href="#" className="footer__social">f</a>
-          <a href="#" className="footer__social">in</a>
-          <a href="#" className="footer__social">ig</a>
+        <div>
+          <p className="footer__heading">{t("footer.help")}</p>
+          <ul className="footer__links">
+            <li><span>🚚 {t("footer.delivery")}</span></li>
+            <li><span>💳 {t("footer.payment")}</span></li>
+            <li><a href={ROUTES.about} onClick={(e) => { e.preventDefault(); navigate("about"); }}>{t("nav.about")}</a></li>
+          </ul>
         </div>
+      </div>
+      <div className="footer__bottom">
+        <p className="footer__copy">© {new Date().getFullYear()} Abayas Vente — {t("footer.rights")}</p>
       </div>
     </footer>
   );

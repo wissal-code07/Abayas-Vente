@@ -1,45 +1,47 @@
-// src/context/AuthContext.jsx
-import { createContext, useContext, useState, useEffect } from "react";
-import { getCurrentUser, logout as logoutService } from "../services/authService";
+// Session de l'utilisateur. Le rôle (is_staff) est toujours vérifié auprès du serveur
+// au démarrage : modifier le localStorage ne donne pas accès à l'administration.
+import { createContext, useContext, useEffect, useState } from "react";
+import { getProfile, getCurrentUser, logout as logoutService, isAuthenticated as hasToken } from "../services/authService";
 
 const AuthContext = createContext(null);
 
+// Format utilisé dans toute l'interface
+export const toUser = (u) => u && ({
+  id: u.id, email: u.email, phone: u.phone || "",
+  firstName: u.first_name ?? u.firstName ?? "", lastName: u.last_name ?? u.lastName ?? "",
+  is_staff: !!u.is_staff, created_at: u.created_at,
+});
+
 export function AuthProvider({ children }) {
-  const [user, setUserState] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [user, setUserState] = useState(() => (hasToken() ? getCurrentUser() : null));
+  const [checking, setChecking] = useState(hasToken());
+
+  const setUser = (data) => {
+    const u = data ? toUser(data) : null;
+    setUserState(u);
+    if (u) localStorage.setItem("user", JSON.stringify(u));
+    else localStorage.removeItem("user");
+  };
 
   useEffect(() => {
-    const storedUser = getCurrentUser();
-    setUserState(storedUser);
-    setLoading(false);
+    if (!hasToken()) return;
+    getProfile()
+      .then((profile) => setUser(profile))
+      .catch((err) => { if (err.response?.status === 401) { logoutService(); setUserState(null); } })
+      .finally(() => setChecking(false));
   }, []);
-
-  const setUser = (userData) => {
-    setUserState(userData);
-    if (userData) {
-      localStorage.setItem("user", JSON.stringify(userData));
-    } else {
-      localStorage.removeItem("user");
-    }
-  };
 
   const logout = () => {
     logoutService();
     setUserState(null);
   };
 
-  // ── Ne rien rendre tant que le user n'est pas chargé ──
-  // évite un flash de redirection au démarrage
-  if (loading) return null;
-
   return (
     <AuthContext.Provider value={{
-      user,
-      setUser,
-      logout,
-      loading,
+      user, setUser, logout, checking,
+      loading: checking,
       isAuthenticated: !!user,
-      isStaff: !!user?.is_staff,   // ← ajout pour faciliter les guards
+      isStaff: !!user?.is_staff,
     }}>
       {children}
     </AuthContext.Provider>

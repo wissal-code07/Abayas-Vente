@@ -1,73 +1,48 @@
-import { useState, useEffect } from "react";
+import { useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { getProfile } from "../services/authService";
-import AccountSidebar from "../components/account/AccountSidebar";
+import { useLang } from "../i18n/LanguageContext";
+import AccountSidebar, { ACCOUNT_SECTIONS } from "../components/account/AccountSidebar";
 import AccountDashboard from "../components/account/AccountDashboard";
 import AccountOrders from "../components/account/AccountOrders";
+import AccountFavorites from "../components/account/AccountFavorites";
 import AccountAddresses from "../components/account/AccountAddresses";
 import AccountProfile from "../components/account/AccountProfile";
 import "./AccountPage.css";
 
-export default function AccountPage({ navigate, onLogout }) {
-  const { user, setUser } = useAuth();
-  const [activeSection, setActiveSection] = useState("dashboard");
-  const [loading, setLoading] = useState(true);
+export default function AccountPage({ navigate }) {
+  const { user, logout } = useAuth();
+  const { t } = useLang();
+  const { section = "" } = useParams();
+  const active = ACCOUNT_SECTIONS.find((s) => s.slug === section)?.key || "dashboard";
 
-  // Rafraîchir les données utilisateur depuis l'API au montage
-  useEffect(() => {
-    const fetchUserProfile = async () => {
-      try {
-        const profile = await getProfile();
-        // Mettre à jour le contexte avec les données complètes (y compris adresses)
-        setUser({ ...user, ...profile });
-      } catch (err) {
-        console.error("Erreur chargement profil", err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    if (user) fetchUserProfile();
-    else setLoading(false);
-  }, []);
-
-  // Si pas connecté → rediriger vers login
-  if (!user && !loading) {
-    navigate("login");
-    return null;
-  }
-
-  if (loading) {
-    return <div className="loading-spinner">Chargement...</div>;
-  }
-
-  const renderSection = () => {
-    switch (activeSection) {
-      case "orders":    return <AccountOrders    navigate={navigate} />;
-      case "addresses": return <AccountAddresses />;
-      case "profile":   return <AccountProfile   />;
-      default:          return <AccountDashboard user={user} setActiveSection={setActiveSection} />;
-    }
+  const setActiveSection = (key) => {
+    const slug = ACCOUNT_SECTIONS.find((s) => s.key === key)?.slug || "";
+    navigate(`/compte${slug ? `/${slug}` : ""}`);
   };
 
-  const handleLogout = () => {
-    onLogout();
-    navigate("home");
+  const renderSection = () => {
+    switch (active) {
+      case "orders":    return <AccountOrders navigate={navigate} />;
+      case "favorites": return <AccountFavorites navigate={navigate} />;
+      case "addresses": return <AccountAddresses />;
+      case "profile":   return <AccountProfile />;
+      default:          return <AccountDashboard user={user} setActiveSection={setActiveSection} />;
+    }
   };
 
   return (
     <div className="account-page">
       <div className="account-page__hero">
-        <span className="account-page__tag">Espace Personnel</span>
-        <h1 className="account-page__title">Mon <em>Compte</em></h1>
+        <span className="account-page__tag">{t("account.title")}</span>
+        <h1 className="account-page__title">{user.firstName} <em>{user.lastName}</em></h1>
         <div className="account-page__line" />
       </div>
       <div className="account-page__layout">
         <AccountSidebar
-          activeSection={activeSection}
+          activeSection={active}
           setActiveSection={setActiveSection}
-          user={{ ...user, avatar: `${user.firstName?.[0] || ""}${user.lastName?.[0] || ""}` }}
-          navigate={navigate}
-          onLogout={handleLogout}
+          user={{ ...user, avatar: `${user.firstName?.[0] || ""}${user.lastName?.[0] || ""}`.toUpperCase() }}
+          onLogout={() => { logout(); navigate("home"); }}
         />
         <div className="account-page__content">{renderSection()}</div>
       </div>

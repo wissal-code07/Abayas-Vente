@@ -1,115 +1,86 @@
-import { useState, useEffect } from "react";
-import { getAdminStats, getRevenueData, getAdminOrders } from "../../services/adminService";
+import { useEffect, useState } from "react";
+import { getAdminOrders, getAdminStats, getRevenueData } from "../../services/adminService";
+import { Badge, formatDate, formatPrice, list, PeriodSelect, RevenueBars, STATUS, Variation } from "./adminUtils";
 import "./AdminDashboard.css";
 
 export default function AdminDashboard({ setActive }) {
-  const [stats, setStats] = useState({ revenue: null, orders: null, clients: null, avgOrder: null });
-  const [revenueData, setRevenueData] = useState([]);
-  const [recentOrders, setRecentOrders] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  const formatPrice = (p) => new Intl.NumberFormat("fr-DZ").format(p) + " DA";
+  const [period, setPeriod] = useState(30);
+  const [stats, setStats] = useState(null);
+  const [revenue, setRevenue] = useState([]);
+  const [recent, setRecent] = useState([]);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const [statsRes, revenueRes, ordersRes] = await Promise.all([
-          getAdminStats(),
-          getRevenueData(),
-          getAdminOrders({ limit: 5 })
-        ]);
-        setStats({
-          revenue: statsRes.revenue || { value: "0 DA", change: "0%", up: true },
-          orders: statsRes.orders || { value: 0, change: "0%", up: true },
-          clients: statsRes.clients || { value: 0, change: "0%", up: true },
-          avgOrder: statsRes.avgOrder || { value: "0 DA", change: "0%", up: true }
-        });
-        setRevenueData(revenueRes);
-        const recent = Array.isArray(ordersRes) ? ordersRes : ordersRes.results || [];
-        setRecentOrders(recent);
-      } catch (err) {
-        console.error("Erreur chargement dashboard admin", err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchData();
-  }, []);
+    setError("");
+    Promise.all([getAdminStats(period), getRevenueData(Math.min(period, 30)), getAdminOrders({ page_size: 6 })])
+      .then(([s, r, o]) => { setStats(s); setRevenue(r); setRecent(list(o)); })
+      .catch(() => setError("Impossible de charger le tableau de bord."));
+  }, [period]);
 
-  if (loading) return <div className="admin-dashboard">Chargement...</div>;
+  if (error) return <p className="admin-error">{error}</p>;
+  if (!stats) return <div className="admin-dashboard">Chargement…</div>;
 
-  const maxRevenue = Math.max(...revenueData.map(d => d.value), 0);
+  const kpis = [
+    { ...stats.revenue, label: "Chiffre d'affaires", value: formatPrice(stats.revenue.value) },
+    { ...stats.orders, label: "Commandes", value: stats.orders.value },
+    { ...stats.clients, label: "Nouveaux clients", value: stats.clients.value },
+    { ...stats.avgOrder, label: "Panier moyen", value: formatPrice(stats.avgOrder.value) },
+  ];
 
   return (
-    <div className="admin-dashboard">
+    <div className="admin-dashboard" style={{ display: "flex", flexDirection: "column", gap: 20 }}>
       <div className="admin-section__header">
-        <h2 className="admin-section__title">Dashboard</h2>
-        <p className="admin-section__date">{new Date().toLocaleDateString("fr-FR")}</p>
+        <h2 className="admin-section__title">Tableau de bord</h2>
+        <PeriodSelect value={period} onChange={setPeriod} />
       </div>
 
-      <div className="admin-dashboard__stats">
-        {[
-          { label: "Chiffre d'affaires", ...stats.revenue, icon: "✦" },
-          { label: "Commandes",          ...stats.orders,  icon: "◻" },
-          { label: "Clients",            ...stats.clients, icon: "◯" },
-          { label: "Panier moyen",       ...stats.avgOrder,icon: "◈" },
-        ].map((stat) => (
-          <div key={stat.label} className="admin-dashboard__stat">
-            <div className="admin-dashboard__stat-top">
-              <span className="admin-dashboard__stat-icon">{stat.icon}</span>
-              <span className={`admin-dashboard__stat-change ${stat.up ? "up" : "down"}`}>
-                {stat.up ? "↑" : "↓"} {stat.change}
-              </span>
-            </div>
-            <p className="admin-dashboard__stat-value">{stat.value}</p>
-            <p className="admin-dashboard__stat-label">{stat.label}</p>
-          </div>
-        ))}
-      </div>
-
-      {revenueData.length > 0 && (
-        <div className="admin-dashboard__chart-block">
-          <div className="admin-block__header">
-            <h3 className="admin-block__title">Revenus — 7 derniers jours</h3>
-          </div>
-          <div className="admin-dashboard__chart">
-            {revenueData.map((d) => (
-              <div key={d.day} className="admin-dashboard__bar-wrap">
-                <span className="admin-dashboard__bar-val">{(d.value/1000).toFixed(0)}k</span>
-                <div className="admin-dashboard__bar" style={{ height: `${(d.value / maxRevenue) * 100}%` }} />
-                <span className="admin-dashboard__bar-day">{d.day}</span>
-              </div>
-            ))}
-          </div>
+      {stats.pending_orders > 0 && (
+        <div className="admin-alert">
+          <span>📦 {stats.pending_orders} commande(s) en attente de confirmation</span>
+          <button className="admin-table__btn" onClick={() => setActive("orders")}>Traiter</button>
+        </div>
+      )}
+      {stats.low_stock_count > 0 && (
+        <div className="admin-alert">
+          <span>⚠ {stats.low_stock_count} produit(s) en stock bas : {stats.low_stock.slice(0, 4).map((p) => `${p.name} (${p.stock})`).join(", ")}</span>
+          <button className="admin-table__btn" onClick={() => setActive("products")}>Voir les produits</button>
         </div>
       )}
 
-      <div className="admin-dashboard__recent">
-        <div className="admin-block__header">
-          <h3 className="admin-block__title">Commandes récentes</h3>
-          <button className="admin-block__see-all" type="button" onClick={() => setActive("orders")}>Voir tout →</button>
-        </div>
+      <div className="admin-kpis">
+        {kpis.map((k) => (
+          <div key={k.label} className="admin-kpi">
+            <p className="admin-kpi__label">{k.label}</p>
+            <p className="admin-kpi__value">{k.value}</p>
+            <Variation change={k.change} up={k.up} />
+          </div>
+        ))}
+      </div>
+      <p className="admin-muted">Chiffre d'affaires = commandes non annulées passées sur la période (livraison comprise, remises déduites).</p>
+
+      <div className="admin-card">
+        <p className="admin-card__title">Chiffre d'affaires par jour ({Math.min(period, 30)} derniers jours)</p>
+        <RevenueBars data={revenue} />
+      </div>
+
+      <div className="admin-card">
+        <p className="admin-card__title">
+          Commandes récentes
+          <button className="admin-block__see-all" onClick={() => setActive("orders")}>Voir tout →</button>
+        </p>
         <div className="admin-table-wrap">
           <table className="admin-table">
-            <thead>
-              <tr>
-                <th>Référence</th>
-                <th>Client</th>
-                <th>Date</th>
-                <th>Wilaya</th>
-                <th>Statut</th>
-                <th>Total</th>
-              </tr>
-            </thead>
+            <thead><tr><th>Référence</th><th>Client</th><th>Date</th><th>Wilaya</th><th>Statut</th><th>Total</th></tr></thead>
             <tbody>
-              {recentOrders.map(order => (
-                <tr key={order.id}>
-                  <td>{order.order_number}</td>
-                  <td>{order.shipping_name}</td>
-                  <td>{new Date(order.created_at).toLocaleDateString()}</td>
-                  <td>{order.shipping_wilaya}</td>
-                  <td><span className="status-badge">{order.status}</span></td>
-                  <td>{formatPrice(order.total)}</td>
+              {recent.length === 0 && <tr><td colSpan="6" style={{ textAlign: "center" }}>Aucune commande</td></tr>}
+              {recent.map((o) => (
+                <tr key={o.id}>
+                  <td className="admin-table__id">{o.order_number}</td>
+                  <td>{o.shipping_name}</td>
+                  <td>{formatDate(o.created_at)}</td>
+                  <td>{o.shipping_wilaya}</td>
+                  <td><Badge map={STATUS} value={o.status} /></td>
+                  <td className="admin-table__price">{formatPrice(o.total)}</td>
                 </tr>
               ))}
             </tbody>

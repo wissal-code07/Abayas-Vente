@@ -1,128 +1,104 @@
 import { useState, useEffect, useRef } from "react";
-import { catalogueProducts } from "../../data/CatalogueData";
-import { featuredProducts } from "../../data/mockData";
+import { searchProducts } from "../../services/productService";
+import { useLang } from "../../i18n/LanguageContext";
+import { formatPrice, localized } from "../../lib/format";
 import "./SearchBar.css";
 
-const ALL_PRODUCTS = [
-  ...catalogueProducts,
-  ...featuredProducts.filter((f) => !catalogueProducts.find((c) => c.id === f.id)),
-];
+const SUGGESTIONS = ["Noir", "Soirée", "Brodée", "Premium", "Dentelle"];
 
 export default function SearchBar({ isOpen, onClose, navigate }) {
+  const { t, lang } = useLang();
   const [query, setQuery] = useState("");
+  const [results, setResults] = useState([]);
+  const [loading, setLoading] = useState(false);
   const inputRef = useRef(null);
 
   useEffect(() => {
     if (isOpen) {
       setQuery("");
+      setResults([]);
       setTimeout(() => inputRef.current?.focus(), 100);
     }
   }, [isOpen]);
 
-  // Fermer avec Escape
   useEffect(() => {
     const handleKey = (e) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
   }, [onClose]);
 
-  const results = query.trim().length >= 2
-    ? ALL_PRODUCTS.filter((p) =>
-        p.name.toLowerCase().includes(query.toLowerCase()) ||
-        p.category.toLowerCase().includes(query.toLowerCase()) ||
-        (p.color && p.color.toLowerCase().includes(query.toLowerCase()))
-      ).slice(0, 6)
-    : [];
+  // Recherche dans les vrais produits (attente de 300 ms entre deux frappes)
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 2) { setResults([]); return undefined; }
+    setLoading(true);
+    let annule = false;
+    const timer = setTimeout(() => {
+      searchProducts(q)
+        .then((data) => { if (!annule) setResults(data); })
+        .catch(() => { if (!annule) setResults([]); })
+        .finally(() => { if (!annule) setLoading(false); });
+    }, 300);
+    return () => { annule = true; clearTimeout(timer); };
+  }, [query]);
 
-  const formatPrice = (p) => new Intl.NumberFormat("fr-DZ").format(p) + " DA";
-
-  const handleSelect = (product) => {
-    onClose();
-    navigate("product", product);
-  };
-
+  const handleSelect = (product) => { onClose(); navigate("product", product); };
   const handleSearchAll = () => {
     onClose();
-    navigate("catalogue");
+    navigate(`/collection${query.trim() ? `?q=${encodeURIComponent(query.trim())}` : ""}`);
   };
 
   return (
     <>
-      {/* Overlay */}
-      <div
-        className={`search-overlay ${isOpen ? "search-overlay--visible" : ""}`}
-        onClick={onClose}
-      />
-
-      {/* Search panel */}
-      <div className={`search-bar ${isOpen ? "search-bar--open" : ""}`}>
+      <div className={`search-overlay ${isOpen ? "search-overlay--visible" : ""}`} onClick={onClose} />
+      <div className={`search-bar ${isOpen ? "search-bar--open" : ""}`} role="dialog" aria-label={t("nav.search")}>
         <div className="search-bar__inner">
           <span className="search-bar__icon">🔍</span>
           <input
             ref={inputRef}
             className="search-bar__input"
-            type="text"
-            placeholder="Rechercher une abaya, catégorie, couleur..."
+            type="search"
+            placeholder={t("search.placeholder")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && handleSearchAll()}
           />
-          {query && (
-            <button className="search-bar__clear" onClick={() => setQuery("")} aria-label="Effacer">✕</button>
-          )}
-          <button className="search-bar__close" onClick={onClose}>Fermer</button>
+          {query && <button className="search-bar__clear" onClick={() => setQuery("")} aria-label="✕">✕</button>}
+          <button className="search-bar__close" onClick={onClose}>{t("common.close")}</button>
         </div>
 
-        {/* Results */}
         {results.length > 0 && (
           <div className="search-bar__results">
-            <p className="search-bar__results-label">
-              {results.length} résultat{results.length > 1 ? "s" : ""} pour "{query}"
-            </p>
             {results.map((product) => (
-              <button
-                key={product.id}
-                className="search-bar__result"
-                onClick={() => handleSelect(product)}
-              >
-                <div
-                  className="search-bar__result-thumb"
-                  style={{ background: `linear-gradient(135deg, ${product.gradFrom}, ${product.gradTo})` }}
-                />
+              <button key={product.id} className="search-bar__result" onClick={() => handleSelect(product)}>
+                {product.primary_image
+                  ? <img className="search-bar__result-thumb" src={product.primary_image} alt="" style={{ objectFit: "cover" }} />
+                  : <div className="search-bar__result-thumb" style={{ background: "var(--dark3)" }} />}
                 <div className="search-bar__result-info">
-                  <span className="search-bar__result-name">{product.name}</span>
-                  <span className="search-bar__result-cat">{product.category}</span>
+                  <span className="search-bar__result-name">{localized(product, "name", lang)}</span>
+                  <span className="search-bar__result-cat">{localized(product.category, "name", lang)}</span>
                 </div>
-                <span className="search-bar__result-price">{formatPrice(product.price)}</span>
+                <span className="search-bar__result-price">{formatPrice(product.price, lang)}</span>
               </button>
             ))}
-            <button className="search-bar__see-all" onClick={handleSearchAll}>
-              Voir tous les résultats →
-            </button>
+            <button className="search-bar__see-all" onClick={handleSearchAll}>{t("search.all")} →</button>
           </div>
         )}
 
-        {query.trim().length >= 2 && results.length === 0 && (
+        {query.trim().length >= 2 && !loading && results.length === 0 && (
           <div className="search-bar__no-results">
-            <p>Aucun résultat pour "<strong>{query}</strong>"</p>
-            <button className="btn btn--outline" onClick={handleSearchAll}>
-              Voir toute la collection
+            <p>{t("search.none", { q: query.trim() })}</p>
+            <button className="btn btn--outline" onClick={() => { onClose(); navigate("catalogue"); }}>
+              {t("cart.seeCollection")}
             </button>
           </div>
         )}
 
-        {/* Suggestions rapides */}
         {query.trim().length < 2 && (
           <div className="search-bar__suggestions">
-            <p className="search-bar__results-label">Recherches populaires</p>
             <div className="search-bar__tags">
-              {["Abaya noire", "Soirée", "Brodée", "Premium", "Nouvelle collection"].map((tag) => (
-                <button
-                  key={tag}
-                  className="search-bar__tag"
-                  onClick={() => setQuery(tag)}
-                >
-                  {tag}
-                </button>
+              {SUGGESTIONS.map((tag) => (
+                <button key={tag} className="search-bar__tag" onClick={() => setQuery(tag)}>{tag}</button>
               ))}
             </div>
           </div>

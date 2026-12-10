@@ -1,17 +1,18 @@
+import { useLang } from "../../i18n/LanguageContext";
 import "./AccountSidebar.css";
 
-const MENU_ITEMS = [
-  { key: "dashboard",  icon: "◈", label: "Tableau de bord" },
-  { key: "orders",     icon: "◻", label: "Mes commandes"   },
-  { key: "addresses",  icon: "◇", label: "Mes adresses"    },
-  { key: "profile",    icon: "◯", label: "Mon profil"      },
+export const ACCOUNT_SECTIONS = [
+  { key: "dashboard", slug: "",          icon: "◈", label: "account.dashboard" },
+  { key: "orders",    slug: "commandes", icon: "◻", label: "account.orders" },
+  { key: "favorites", slug: "favoris",   icon: "♡", label: "account.favorites" },
+  { key: "addresses", slug: "adresses",  icon: "◇", label: "account.addresses" },
+  { key: "profile",   slug: "profil",    icon: "◯", label: "account.profile" },
 ];
 
-export default function AccountSidebar({ activeSection, setActiveSection, user, navigate, onLogout }) {
+export default function AccountSidebar({ activeSection, setActiveSection, user, onLogout }) {
+  const { t } = useLang();
   return (
     <aside className="account-sidebar">
-
-      {/* Avatar */}
       <div className="account-sidebar__user">
         <div className="account-sidebar__avatar">{user.avatar}</div>
         <div className="account-sidebar__user-info">
@@ -19,32 +20,23 @@ export default function AccountSidebar({ activeSection, setActiveSection, user, 
           <p className="account-sidebar__email">{user.email}</p>
         </div>
       </div>
-
-      {/* Menu */}
       <nav className="account-sidebar__nav">
-        {MENU_ITEMS.map((item) => (
+        {ACCOUNT_SECTIONS.map((item) => (
           <button
             key={item.key}
             className={`account-sidebar__item ${activeSection === item.key ? "account-sidebar__item--active" : ""}`}
             onClick={() => setActiveSection(item.key)}
+            aria-current={activeSection === item.key ? "page" : undefined}
           >
             <span className="account-sidebar__item-icon">{item.icon}</span>
-            <span className="account-sidebar__item-label">{item.label}</span>
+            <span className="account-sidebar__item-label">{t(item.label)}</span>
             <span className="account-sidebar__item-arrow">›</span>
           </button>
         ))}
       </nav>
-
-      {/* Footer */}
       <div className="account-sidebar__footer">
-        <button
-          className="account-sidebar__logout"
-          onClick={onLogout}
-        >
-          ← Se déconnecter
-        </button>
+        <button className="account-sidebar__logout" onClick={onLogout}>← {t("nav.logout")}</button>
       </div>
-
     </aside>
   );
 }

@@ -3,7 +3,7 @@ import api from "./api";
 // ── Inscription ──
 export const register = async (data) => {
   const response = await api.post("/users/register/", {
-    email:      data.email,
+    email:      data.email.trim().toLowerCase(),
     first_name: data.firstName,
     last_name:  data.lastName,
     phone:      data.phone || "",
@@ -13,92 +13,54 @@ export const register = async (data) => {
   return response.data;
 };
 
-// ── Connexion ──
+// ── Connexion : le serveur renvoie les jetons et le profil ──
 export const login = async (email, password) => {
-  const response = await api.post("/users/login/", { email, password });
-  const { access, refresh } = response.data;
-
-  // Sauvegarder les tokens
-  localStorage.setItem("access_token",  access);
-  localStorage.setItem("refresh_token", refresh);
-
-  // Décoder le token pour récupérer les infos user
-  const payload = JSON.parse(atob(access.split(".")[1]));
-  const user = {
-    id:         payload.user_id,
-    email:      payload.email,
-    firstName:  payload.first_name,
-    lastName:   payload.last_name,
-    is_staff:   payload.is_staff,   // ← corrigé
-  };
-  localStorage.setItem("user", JSON.stringify(user));
-  return user;
+  const { data } = await api.post("/users/login/", { email: email.trim().toLowerCase(), password });
+  localStorage.setItem("access_token", data.access);
+  localStorage.setItem("refresh_token", data.refresh);
+  return data.user;
 };
 
-// ── Déconnexion ──
+// ── Déconnexion (le jeton est aussi invalidé côté serveur) ──
 export const logout = () => {
-  localStorage.removeItem("access_token");
-  localStorage.removeItem("refresh_token");
-  localStorage.removeItem("user");
+  const refresh = localStorage.getItem("refresh_token");
+  if (refresh) api.post("/users/logout/", { refresh }).catch(() => {});
+  ["access_token", "refresh_token", "user"].forEach((k) => localStorage.removeItem(k));
 };
 
-// ── Récupérer l'utilisateur connecté ──
 export const getCurrentUser = () => {
-  const user = localStorage.getItem("user");
-  return user ? JSON.parse(user) : null;
+  try { return JSON.parse(localStorage.getItem("user")); } catch { return null; }
 };
 
-// ── Vérifier si connecté ──
-export const isAuthenticated = () => {
-  return !!localStorage.getItem("access_token");
-};
+export const isAuthenticated = () => !!localStorage.getItem("access_token");
 
-// ── Récupérer le profil depuis l'API ──
-export const getProfile = async () => {
-  const response = await api.get("/users/profile/");
-  return response.data;
-};
+// ── Mot de passe oublié ──
+export const requestPasswordReset = async (email) =>
+  (await api.post("/users/password-reset/", { email })).data;
 
-// ── Mettre à jour le profil ──
-export const updateProfile = async (data) => {
-  const response = await api.patch("/users/profile/", {
-    first_name: data.firstName,
-    last_name:  data.lastName,
-    phone:      data.phone,
-  });
-  return response.data;
-};
+export const confirmPasswordReset = async (uid, token, newPassword) =>
+  (await api.post("/users/password-reset/confirm/", { uid, token, new_password: newPassword })).data;
 
-// ── Changer le mot de passe ──
-export const changePassword = async (oldPassword, newPassword) => {
-  const response = await api.post("/users/change-password/", {
-    old_password: oldPassword,
-    new_password: newPassword,
-  });
-  return response.data;
-};
+// ── Profil ──
+export const getProfile = async () => (await api.get("/users/profile/")).data;
 
-// ── Adresses ──
+export const updateProfile = async (data) => (await api.patch("/users/profile/", {
+  first_name: data.firstName,
+  last_name:  data.lastName,
+  phone:      data.phone,
+})).data;
+
+export const changePassword = async (oldPassword, newPassword) => (await api.post("/users/change-password/", {
+  old_password: oldPassword,
+  new_password: newPassword,
+})).data;
+
+// ── Adresses (champs au format de l'API : first_name, last_name…) ──
 export const getAddresses = async () => {
-  const response = await api.get("/users/addresses/");
-  return response.data;
+  const { data } = await api.get("/users/addresses/");
+  return Array.isArray(data) ? data : data.results || [];
 };
-
-export const createAddress = async (data) => {
-  const response = await api.post("/users/addresses/", data);
-  return response.data;
-};
-
-export const updateAddress = async (id, data) => {
-  const response = await api.patch(`/users/addresses/${id}/`, data);
-  return response.data;
-};
-
-export const deleteAddress = async (id) => {
-  await api.delete(`/users/addresses/${id}/`);
-};
-
-export const setDefaultAddress = async (id) => {
-  const response = await api.post(`/users/addresses/${id}/set-default/`);
-  return response.data;
-};
+export const createAddress = async (data) => (await api.post("/users/addresses/", data)).data;
+export const updateAddress = async (id, data) => (await api.patch(`/users/addresses/${id}/`, data)).data;
+export const deleteAddress = async (id) => { await api.delete(`/users/addresses/${id}/`); };
+export const setDefaultAddress = async (id) => (await api.post(`/users/addresses/${id}/set-default/`)).data;

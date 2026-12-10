@@ -1,6 +1,7 @@
+import { useLang } from "../../i18n/LanguageContext";
+import { PRICE_RANGE } from "../../data/CatalogueData";
+import { formatPrice, localized } from "../../lib/format";
 import "./CatalogueSidebar.css";
-
-const PRICE_RANGE = { min: 0, max: 12000 };
 
 export default function CatalogueSidebar({
   selectedCategory, setSelectedCategory,
@@ -10,26 +11,26 @@ export default function CatalogueSidebar({
   activeFilterCount, resetFilters,
   categories = [], colors = [], sizes = [],
 }) {
-  const formatPrice = (p) => new Intl.NumberFormat("fr-DZ").format(p) + " DA";
+  const { t, lang } = useLang();
 
   return (
     <aside className="cat-sidebar">
       <div className="cat-sidebar__header">
-        <span className="cat-sidebar__title">Filtres</span>
+        <span className="cat-sidebar__title">{t("cat.filters")}</span>
         {activeFilterCount > 0 && (
           <button className="cat-sidebar__reset" onClick={resetFilters}>
-            Réinitialiser ({activeFilterCount})
+            {t("cat.reset", { n: activeFilterCount })}
           </button>
         )}
       </div>
 
       {/* Catégorie */}
       <div className="cat-sidebar__group">
-        <p className="cat-sidebar__group-title">Catégorie</p>
+        <p className="cat-sidebar__group-title">{t("cat.category")}</p>
         <ul className="cat-sidebar__list">
           <li>
             <button className={`cat-sidebar__item ${!selectedCategory ? "cat-sidebar__item--active" : ""}`} onClick={() => setSelectedCategory("")}>
-              Toutes
+              {t("cat.all")}
             </button>
           </li>
           {categories.map((cat) => (
@@ -38,7 +39,7 @@ export default function CatalogueSidebar({
                 className={`cat-sidebar__item ${selectedCategory === cat.slug ? "cat-sidebar__item--active" : ""}`}
                 onClick={() => setSelectedCategory(cat.slug)}
               >
-                {cat.name}
+                {localized(cat, "name", lang)}
               </button>
             </li>
           ))}
@@ -47,7 +48,7 @@ export default function CatalogueSidebar({
 
       {/* Taille */}
       <div className="cat-sidebar__group">
-        <p className="cat-sidebar__group-title">Taille</p>
+        <p className="cat-sidebar__group-title">{t("cat.size")}</p>
         <div className="cat-sidebar__sizes">
           {sizes.map((size) => (
             <button
@@ -63,9 +64,9 @@ export default function CatalogueSidebar({
 
       {/* Couleur */}
       <div className="cat-sidebar__group">
-        <p className="cat-sidebar__group-title">Couleur</p>
+        <p className="cat-sidebar__group-title">{t("cat.color")}</p>
         <div className="cat-sidebar__colors">
-          {colors.map(({ id, name, hex }) => (
+          {colors.map(({ id, name, name_ar, hex }) => (
             <button
               key={id}
               className={`cat-sidebar__color ${selectedColors.includes(name) ? "cat-sidebar__color--active" : ""}`}
@@ -73,7 +74,7 @@ export default function CatalogueSidebar({
               title={name}
             >
               <span className="cat-sidebar__color-dot" style={{ background: hex }} />
-              <span className="cat-sidebar__color-name">{name}</span>
+              <span className="cat-sidebar__color-name">{localized({ name, name_ar }, "name", lang)}</span>
             </button>
           ))}
         </div>
@@ -82,7 +83,7 @@ export default function CatalogueSidebar({
       {/* Prix */}
       <div className="cat-sidebar__group">
         <p className="cat-sidebar__group-title">
-          Prix — <span className="cat-sidebar__price-label">{formatPrice(priceRange[0])} – {formatPrice(priceRange[1])}</span>
+          {t("cat.price")} — <span className="cat-sidebar__price-label">{formatPrice(priceRange[0], lang)} – {formatPrice(priceRange[1], lang)}</span>
         </p>
         <div className="cat-sidebar__price-inputs">
           <input type="range" className="cat-sidebar__range" min={PRICE_RANGE.min} max={PRICE_RANGE.max} step={100}
