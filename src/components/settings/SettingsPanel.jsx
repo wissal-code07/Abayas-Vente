@@ -28,7 +28,7 @@ function Preview({ palettes }) {
 }
 
 /** Paramètres de l'interface : apparence (sombre / clair / système) et langue. */
-export default function SettingsPanel() {
+export default function SettingsPanel({ hideTitle = false }) {
   const { mode, theme, setMode } = useTheme();
   const { t, lang, setLang } = useLang();
   const [saved, setSaved] = useState(false);
@@ -53,7 +53,7 @@ export default function SettingsPanel() {
 
   return (
     <div className="settings">
-      <h2 className="settings__title">{t("settings.title")}</h2>
+      {!hideTitle && <h2 className="settings__title">{t("settings.title")}</h2>}
 
       <section className="settings__block" aria-labelledby="settings-appearance">
         <div className="settings__block-head">

@@ -1,5 +1,6 @@
 import { useLang } from "../../i18n/LanguageContext";
 import { ROUTES } from "../../lib/navigation";
+import ThemeSwitch from "../settings/ThemeSwitch";
 import "./Footer.css";
 
 export default function Footer({ navigate }) {
@@ -38,11 +39,13 @@ export default function Footer({ navigate }) {
             <li><span>🚚 {t("footer.delivery")}</span></li>
             <li><span>💳 {t("footer.payment")}</span></li>
             <li><a href={ROUTES.about} onClick={(e) => { e.preventDefault(); navigate("about"); }}>{t("nav.about")}</a></li>
+            <li><a href={ROUTES.settings} onClick={(e) => { e.preventDefault(); navigate("settings"); }}>⚙ {t("footer.settings")}</a></li>
           </ul>
         </div>
       </div>
       <div className="footer__bottom">
         <p className="footer__copy">© {new Date().getFullYear()} Abayas Vente — {t("footer.rights")}</p>
+        <ThemeSwitch />
       </div>
     </footer>
   );

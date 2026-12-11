@@ -116,6 +116,6 @@
 
 @media (max-width: 480px) {
   .navbar { padding: 14px 16px; }
-  .navbar__theme { display: none; } /* reste accessible dans le menu */
+  .navbar__actions { gap: 12px; }
   .navbar__logo { font-size: 18px; }
 }

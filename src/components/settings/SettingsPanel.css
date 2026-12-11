@@ -44,3 +44,16 @@
   .settings__preview { height: 80px; }
   .settings__block { padding: 20px; }
 }
+
+/* Page publique /parametres */
+.settings-page { max-width: 960px; margin: 0 auto; padding: 48px 24px 80px; display: flex; flex-direction: column; gap: 8px; }
+
+/* Sélecteur compact du pied de page */
+.theme-switch { display: inline-flex; border: 1px solid var(--border); }
+.theme-switch button {
+  padding: 7px 12px; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--text-muted);
+  display: inline-flex; align-items: center; gap: 6px; transition: background 0.2s, color 0.2s;
+}
+.theme-switch button + button { border-inline-start: 1px solid var(--border); }
+.theme-switch button:hover { color: var(--gold); }
+.theme-switch button[aria-checked="true"] { background: var(--gold); color: var(--on-gold); }

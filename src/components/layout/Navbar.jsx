@@ -117,6 +117,7 @@ export default function Navbar({ cartCount = 0, navigate, currentPath = "/", onC
           </button>
           <button className="navbar__drawer-link" onClick={toggleLang}>🌐 {t("nav.language")}</button>
           <button className="navbar__drawer-link" onClick={toggleTheme}>{theme === "dark" ? "☀" : "☾"} {themeLabel}</button>
+          <button className="navbar__drawer-link" onClick={() => handleNavigate("settings")}>⚙ {t("footer.settings")}</button>
           <button className="navbar__drawer-cart" onClick={() => { setDrawerOpen(false); onCartOpen(); }}>
             🛒 {t("nav.cart")} {cartCount > 0 && <span className="navbar__cart-count">{cartCount}</span>}
           </button>

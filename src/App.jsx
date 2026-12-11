@@ -22,6 +22,7 @@ import CheckoutPage from "./pages/CheckoutPage";
 import OrderConfirmationPage from "./pages/OrderConfirmationPage";
 import AdminPage from "./pages/AdminPage";
 import NotFoundPage from "./pages/NotFoundPage";
+import SettingsPage from "./pages/SettingsPage";
 import "./styles/globals.css";
 
 /** Remonte en haut de page à chaque changement d'adresse. */
@@ -96,6 +97,7 @@ function AppRoutes() {
       <Route path="/nouveautes" element={<Layout><NouveautesPage {...shop} /></Layout>} />
       <Route path="/promotions" element={<Layout><PromotionsPage {...shop} /></Layout>} />
       <Route path="/a-propos" element={<Layout><AboutPage navigate={navigate} /></Layout>} />
+      <Route path="/parametres" element={<Layout><SettingsPage /></Layout>} />
       <Route path="/produit/:slug" element={<Layout><ProductPage {...shop} /></Layout>} />
 
       <Route path="/connexion" element={<Layout><AuthPage key="login" navigate={navigate} defaultTab="login" onLoginSuccess={handleLoginSuccess} /></Layout>} />

@@ -18,6 +18,7 @@ export const ROUTES = {
   favorites: "/compte/favoris",
   checkout: "/commande",
   admin: "/admin",
+  settings: "/parametres",
 };
 
 export function pathFor(destination, data) {
