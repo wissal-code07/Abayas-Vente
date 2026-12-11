@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-route
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { CartProvider, useCart } from "./context/CartContext";
 import { LanguageProvider, useLang } from "./i18n/LanguageContext";
+import { ThemeProvider } from "./context/ThemeContext";
 import { useAppNavigate } from "./lib/navigation";
 import Navbar from "./components/layout/Navbar";
 import Footer from "./components/layout/Footer";
@@ -117,14 +118,16 @@ function AppRoutes() {
 export default function App() {
   return (
     <BrowserRouter>
-      <LanguageProvider>
-        <AuthProvider>
-          <CartProvider>
-            <ScrollToTop />
-            <AppRoutes />
-          </CartProvider>
-        </AuthProvider>
-      </LanguageProvider>
+      <ThemeProvider>
+        <LanguageProvider>
+          <AuthProvider>
+            <CartProvider>
+              <ScrollToTop />
+              <AppRoutes />
+            </CartProvider>
+          </AuthProvider>
+        </LanguageProvider>
+      </ThemeProvider>
     </BrowserRouter>
   );
 }

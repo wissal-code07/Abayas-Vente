@@ -6,6 +6,17 @@
     <title>Abayas Vente — Collection Élégante</title>
     <meta name="description" content="Votre destination premium pour les abayas artisanales. Élégance, qualité et modernité réunies." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#0D0D0D" />
+    <script>
+      // Applique le thème enregistré avant l'affichage pour éviter un flash
+      (function () {
+        try {
+          var m = localStorage.getItem("theme") || "dark";
+          var light = m === "light" || (m === "system" && window.matchMedia("(prefers-color-scheme: light)").matches);
+          document.documentElement.dataset.theme = light ? "light" : "dark";
+        } catch (e) { document.documentElement.dataset.theme = "dark"; }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

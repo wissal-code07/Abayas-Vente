@@ -10,6 +10,7 @@ export const ADMIN_SECTIONS = [
   { key: "delivery",  slug: "livraison",    icon: "🚚", label: "Livraison" },
   { key: "reviews",   slug: "avis",         icon: "★",  label: "Avis clients" },
   { key: "profile",   slug: "profil",       icon: "👤", label: "Mon profil" },
+  { key: "settings",  slug: "parametres",   icon: "⚙",  label: "Paramètres" },
 ];
 
 export default function AdminSidebar({ active, setActive, navigate }) {

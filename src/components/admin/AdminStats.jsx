@@ -76,7 +76,7 @@ export default function AdminStats() {
           {stats.low_stock.length === 0 ? <p className="admin-muted">Aucun produit sous son seuil d'alerte.</p> : (
             <table className="admin-table"><tbody>
               {stats.low_stock.map((p) => (
-                <tr key={p.id}><td>{p.name}</td><td style={{ color: p.stock === 0 ? "#cc4444" : "#e0a868" }}>{p.stock === 0 ? "Rupture" : `${p.stock} restant(s)`}</td><td className="admin-muted">seuil {p.threshold}</td></tr>
+                <tr key={p.id}><td>{p.name}</td><td style={{ color: p.stock === 0 ? "#cc4444" : "var(--warning-text)" }}>{p.stock === 0 ? "Rupture" : `${p.stock} restant(s)`}</td><td className="admin-muted">seuil {p.threshold}</td></tr>
               ))}
             </tbody></table>
           )}

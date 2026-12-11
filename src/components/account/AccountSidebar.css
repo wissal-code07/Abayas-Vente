@@ -26,7 +26,7 @@
   height: 48px;
   border-radius: 50%;
   background: var(--gold);
-  color: var(--dark);
+  color: var(--on-gold);
   font-family: 'Cormorant Garamond', serif;
   font-size: 18px;
   font-weight: 600;

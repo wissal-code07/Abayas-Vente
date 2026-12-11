@@ -116,7 +116,7 @@ export default function AccountOrders({ navigate }) {
             <p>{selected.shipping_address}, {selected.shipping_city}, {selected.shipping_wilaya}</p>
           </div>
 
-          {message && <p role="alert" style={{ color: "#cc6666", marginTop: 16 }}>{message}</p>}
+          {message && <p role="alert" style={{ color: "var(--error-text)", marginTop: 16 }}>{message}</p>}
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 24 }}>
             {selected.payment_method === "card" && selected.payment_status !== "paid" && selected.status !== "cancelled" && (
               <button className="btn btn-primary" onClick={() => handlePay(selected)}>{t("orders.payNow")}</button>

@@ -1,5 +1,6 @@
 import { useParams } from "react-router-dom";
 import AdminSidebar, { ADMIN_SECTIONS } from "../components/admin/AdminSidebar";
+import SettingsPanel from "../components/settings/SettingsPanel";
 import AdminDashboard from "../components/admin/AdminDashboard";
 import AdminProducts from "../components/admin/AdminProducts";
 import AdminOrders from "../components/admin/AdminOrders";
@@ -31,6 +32,7 @@ export default function AdminPage({ navigate }) {
       case "delivery": return <AdminDelivery />;
       case "reviews":  return <AdminReviews />;
       case "profile":  return <AdminProfile />;
+      case "settings": return <SettingsPanel />;
       default:         return <AdminDashboard setActive={setActive} />;
     }
   };

@@ -46,7 +46,7 @@ export default function CheckoutSummary({ cart, quote, deliveryKnown, couponCode
       <div className="checkout-summary__totals">
         <div className="checkout-summary__row"><span>{t("cart.subtotal")}</span><span>{formatPrice(quote.subtotal, lang)}</span></div>
         {Number(quote.discount) > 0 && (
-          <div className="checkout-summary__row" style={{ color: "#7fcf98" }}>
+          <div className="checkout-summary__row" style={{ color: "var(--success-text)" }}>
             <span>{t("checkout.discount")}</span><span>− {formatPrice(quote.discount, lang)}</span>
           </div>
         )}

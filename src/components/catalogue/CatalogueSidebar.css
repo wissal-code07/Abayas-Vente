@@ -13,12 +13,12 @@
 .cat-sidebar__sizes { display: flex; flex-wrap: wrap; gap: 8px; }
 .cat-sidebar__size { width: 44px; height: 36px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); font-family: 'Jost', sans-serif; font-size: 11px; letter-spacing: 1px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; }
 .cat-sidebar__size:hover { border-color: var(--gold); color: var(--text); }
-.cat-sidebar__size--active { background: var(--gold); border-color: var(--gold); color: var(--dark); font-weight: 500; }
+.cat-sidebar__size--active { background: var(--gold); border-color: var(--gold); color: var(--on-gold); font-weight: 500; }
 .cat-sidebar__colors { display: flex; flex-direction: column; gap: 10px; }
 .cat-sidebar__color { display: flex; align-items: center; gap: 10px; background: transparent; cursor: pointer; padding: 4px 8px; border: 1px solid transparent; transition: all 0.2s; }
 .cat-sidebar__color:hover { border-color: var(--border); }
 .cat-sidebar__color--active { border-color: var(--gold); background: rgba(201,168,76,0.05); }
-.cat-sidebar__color-dot { width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.15); flex-shrink: 0; }
+.cat-sidebar__color-dot { width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(var(--text-rgb), 0.15); flex-shrink: 0; }
 .cat-sidebar__color-name { font-size: 13px; font-weight: 300; color: var(--text-muted); }
 .cat-sidebar__color--active .cat-sidebar__color-name { color: var(--text); }
 .cat-sidebar__price-label { font-size: 10px; color: var(--text-muted); font-family: 'Jost', sans-serif; font-weight: 300; letter-spacing: 0; text-transform: none; }

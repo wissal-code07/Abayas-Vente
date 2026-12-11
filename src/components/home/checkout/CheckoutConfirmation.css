@@ -14,7 +14,7 @@
   height: 72px;
   border-radius: 50%;
   background: var(--gold);
-  color: var(--dark);
+  color: var(--on-gold);
   font-size: 32px;
   font-weight: 700;
   display: flex;

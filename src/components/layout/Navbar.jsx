@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import SearchBar from "../ui/SearchBar";
 import { useLang } from "../../i18n/LanguageContext";
+import { useTheme } from "../../context/ThemeContext";
 import { ROUTES } from "../../lib/navigation";
 import "./Navbar.css";
 
@@ -13,6 +14,8 @@ const NAV_LINKS = [
 
 export default function Navbar({ cartCount = 0, navigate, currentPath = "/", onCartOpen, user, onLogout }) {
   const { t, toggleLang } = useLang();
+  const { theme, toggleTheme } = useTheme();
+  const themeLabel = theme === "dark" ? t("nav.themeLight") : t("nav.themeDark");
   const [scrolled, setScrolled]     = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -54,6 +57,9 @@ export default function Navbar({ cartCount = 0, navigate, currentPath = "/", onC
         <div className="navbar__actions">
           <button className="navbar__icon navbar__lang" onClick={toggleLang} title="Langue / اللغة">
             {t("nav.language")}
+          </button>
+          <button className="navbar__icon navbar__theme" onClick={toggleTheme} title={themeLabel} aria-label={themeLabel}>
+            {theme === "dark" ? "☀" : "☾"}
           </button>
           <button className="navbar__icon" onClick={() => setSearchOpen(true)} aria-label={t("nav.search")}>🔍</button>
           {user && !user.is_staff && (
@@ -110,6 +116,7 @@ export default function Navbar({ cartCount = 0, navigate, currentPath = "/", onC
             🔍 {t("nav.search")}
           </button>
           <button className="navbar__drawer-link" onClick={toggleLang}>🌐 {t("nav.language")}</button>
+          <button className="navbar__drawer-link" onClick={toggleTheme}>{theme === "dark" ? "☀" : "☾"} {themeLabel}</button>
           <button className="navbar__drawer-cart" onClick={() => { setDrawerOpen(false); onCartOpen(); }}>
             🛒 {t("nav.cart")} {cartCount > 0 && <span className="navbar__cart-count">{cartCount}</span>}
           </button>

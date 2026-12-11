@@ -36,7 +36,7 @@ export default function ResetPasswordPage({ navigate }) {
         <h1 className="auth-page__logo" style={{ marginBottom: 24 }}>{t("auth.resetTitle")}</h1>
         {done ? (
           <div className="auth-form">
-            <div className="auth-form__api-error" style={{ borderColor: "#44aa66", color: "#7fcf98" }}>{done}</div>
+            <div className="auth-form__api-error" style={{ borderColor: "#44aa66", color: "var(--success-text)" }}>{done}</div>
             <button className="auth-form__submit" onClick={() => navigate("login")}>{t("auth.submitLogin")}</button>
           </div>
         ) : (

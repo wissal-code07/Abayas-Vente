@@ -20,7 +20,7 @@
 .search-bar__result-cat { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--text-muted); }
 .search-bar__result-price { font-family: 'Cormorant Garamond', serif; font-size: 18px; color: var(--gold); white-space: nowrap; }
 .search-bar__see-all { display: block; width: 100%; padding: 14px 16px; margin-top: 8px; background: transparent; border: 1px solid var(--border); color: var(--gold); font-family: 'Jost', sans-serif; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; transition: all 0.2s; text-align: center; margin-bottom: 20px; }
-.search-bar__see-all:hover { background: var(--gold); color: var(--dark); }
+.search-bar__see-all:hover { background: var(--gold); color: var(--on-gold); }
 .search-bar__no-results { padding: 40px 48px; text-align: center; color: var(--text-muted); font-size: 14px; display: flex; flex-direction: column; gap: 20px; align-items: center; }
 .search-bar__suggestions { padding: 20px 48px 28px; }
 .search-bar__tags { display: flex; flex-wrap: wrap; gap: 10px; }

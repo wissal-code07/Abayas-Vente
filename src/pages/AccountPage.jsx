@@ -7,6 +7,7 @@ import AccountOrders from "../components/account/AccountOrders";
 import AccountFavorites from "../components/account/AccountFavorites";
 import AccountAddresses from "../components/account/AccountAddresses";
 import AccountProfile from "../components/account/AccountProfile";
+import SettingsPanel from "../components/settings/SettingsPanel";
 import "./AccountPage.css";
 
 export default function AccountPage({ navigate }) {
@@ -26,6 +27,7 @@ export default function AccountPage({ navigate }) {
       case "favorites": return <AccountFavorites navigate={navigate} />;
       case "addresses": return <AccountAddresses />;
       case "profile":   return <AccountProfile />;
+      case "settings":  return <SettingsPanel />;
       default:          return <AccountDashboard user={user} setActiveSection={setActiveSection} />;
     }
   };

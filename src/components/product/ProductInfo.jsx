@@ -151,12 +151,12 @@ export default function ProductInfo({ product, onAddToCart, navigate }) {
           <button className="product-info__qty-btn" onClick={() => setQuantity((q) => Math.min(available || 1, q + 1))}>+</button>
         </div>
         {complete && available > 0 && available < 5 && (
-          <p style={{ fontSize: "11px", color: "#cc8844", marginTop: "8px" }}>⚠ {t("product.onlyLeft", { n: available })}</p>
+          <p style={{ fontSize: "11px", color: "var(--warning-text)", marginTop: "8px" }}>⚠ {t("product.onlyLeft", { n: available })}</p>
         )}
         {outOfStock && <p style={{ fontSize: "11px", color: "#cc4444", marginTop: "8px" }}>{t("product.outOfStock")}</p>}
       </div>
 
-      {message && <p role="alert" style={{ color: "#cc8844", fontSize: 13, marginBottom: 12 }}>{message}</p>}
+      {message && <p role="alert" style={{ color: "var(--warning-text)", fontSize: 13, marginBottom: 12 }}>{message}</p>}
 
       <div className="product-info__divider" />
       <div className="product-info__actions">

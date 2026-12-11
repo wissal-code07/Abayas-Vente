@@ -31,7 +31,7 @@ export default function AccountFavorites({ navigate }) {
             <div key={id} style={{ position: "relative" }}>
               <CatalogueCard product={product} onAddToCart={addToCart} navigate={navigate} />
               <button onClick={() => remove(product.id)} title={t("product.removeFavorite")} aria-label={t("product.removeFavorite")}
-                style={{ position: "absolute", top: 10, insetInlineEnd: 10, background: "rgba(13,13,13,.75)", color: "var(--gold)",
+                style={{ position: "absolute", top: 10, insetInlineEnd: 10, background: "rgba(var(--bg-rgb), .75)", color: "var(--gold)",
                   width: 32, height: 32, borderRadius: "50%", fontSize: 16, zIndex: 2 }}>♥</button>
             </div>
           ))}

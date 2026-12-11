@@ -43,7 +43,7 @@ export default function OrderConfirmationPage({ navigate }) {
         <div className="checkout-confirmation__icon">✓</div>
         <h1 className="checkout-confirmation__title">{t("confirm.title")}</h1>
         <p className="checkout-confirmation__subtitle">{t("confirm.subtitle")}</p>
-        {paiementMsg && <p className="checkout-confirmation__subtitle" style={{ color: order.payment_status === "paid" ? "#7fcf98" : "#cc8844" }}>{paiementMsg}</p>}
+        {paiementMsg && <p className="checkout-confirmation__subtitle" style={{ color: order.payment_status === "paid" ? "var(--success-text)" : "var(--warning-text)" }}>{paiementMsg}</p>}
 
         <div className="checkout-confirmation__order-num">
           <span className="checkout-confirmation__order-label">{t("confirm.number")}</span>

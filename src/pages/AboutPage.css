@@ -1,6 +1,6 @@
 .about-page { padding-top: var(--nav-height); min-height: 100vh; }
 .about-page__hero { position: relative; min-height: 500px; display: flex; align-items: center; overflow: hidden; }
-.about-page__hero-bg { position: absolute; inset: 0; background: radial-gradient(ellipse at 60% 50%, #1a1408 0%, #0D0D0D 65%); }
+.about-page__hero-bg { position: absolute; inset: 0; background: radial-gradient(ellipse at 60% 50%, var(--hero-glow) 0%, var(--dark) 65%); }
 .about-page__hero-pattern { position: absolute; inset: 0; opacity: 0.03; background-image: repeating-linear-gradient(45deg, var(--gold) 0, var(--gold) 1px, transparent 0, transparent 50%); background-size: 20px 20px; }
 .about-page__hero-content { position: relative; z-index: 2; padding: 80px; max-width: 640px; animation: fadeUp 0.8s ease both; }
 .about-page__tag { display: block; font-size: 10px; letter-spacing: 4px; text-transform: uppercase; color: var(--gold); margin-bottom: 20px; }

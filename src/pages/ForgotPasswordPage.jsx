@@ -34,7 +34,7 @@ export default function ForgotPasswordPage({ navigate }) {
         <p className="auth-page__tagline" style={{ textTransform: "none", letterSpacing: 0, lineHeight: 1.6 }}>{t("auth.forgotDesc")}</p>
         {message ? (
           <div className="auth-form">
-            <div className="auth-form__api-error" style={{ borderColor: "#44aa66", color: "#7fcf98" }}>{message}</div>
+            <div className="auth-form__api-error" style={{ borderColor: "#44aa66", color: "var(--success-text)" }}>{message}</div>
           </div>
         ) : (
           <form className="auth-form" onSubmit={submit}>

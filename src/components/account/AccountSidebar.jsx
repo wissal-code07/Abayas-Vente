@@ -7,6 +7,7 @@ export const ACCOUNT_SECTIONS = [
   { key: "favorites", slug: "favoris",   icon: "♡", label: "account.favorites" },
   { key: "addresses", slug: "adresses",  icon: "◇", label: "account.addresses" },
   { key: "profile",   slug: "profil",    icon: "◯", label: "account.profile" },
+  { key: "settings",  slug: "parametres", icon: "⚙", label: "account.settings" },
 ];
 
 export default function AccountSidebar({ activeSection, setActiveSection, user, onLogout }) {

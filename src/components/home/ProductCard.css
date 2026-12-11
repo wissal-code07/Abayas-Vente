@@ -18,7 +18,7 @@
   padding: 4px 10px; font-size: 9px; letter-spacing: 2px;
   text-transform: uppercase; font-weight: 500;
 }
-.product-card__badge--new   { background: var(--gold); color: var(--dark); }
+.product-card__badge--new   { background: var(--gold); color: var(--on-gold); }
 .product-card__badge--promo { background: #8B1A1A; color: #FFD0D0; }
 .product-card__info { padding: 18px; }
 .product-card__category { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px; }
@@ -33,7 +33,7 @@
   cursor: pointer; transition: all 0.2s;
   display: flex; align-items: center; justify-content: center;
 }
-.product-card__add-btn:hover { background: var(--gold); color: var(--dark); }
+.product-card__add-btn:hover { background: var(--gold); color: var(--on-gold); }
 
 @media (max-width: 1024px) {
   .product-card__img { height: 240px; }

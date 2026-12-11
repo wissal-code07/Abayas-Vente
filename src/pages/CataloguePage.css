@@ -24,7 +24,7 @@
   cursor: pointer; margin-bottom: 16px;
   transition: all 0.2s;
 }
-.catalogue-page__filter-toggle:hover { background: var(--gold); color: var(--dark); }
+.catalogue-page__filter-toggle:hover { background: var(--gold); color: var(--on-gold); }
 
 @media (max-width: 1024px) {
   .catalogue-page__layout { padding: 32px; gap: 28px; }
