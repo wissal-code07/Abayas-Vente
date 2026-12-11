@@ -1,4 +1,6 @@
-import { SORT_OPTIONS } from "../../data/CatalogueData";
+import { useLang } from "../../i18n/LanguageContext";
+
+const SORT_OPTIONS = ["newest", "popular", "price_asc", "price_desc"];
 import "./CatalogueTopBar.css";
 
 export default function CatalogueTopBar({
@@ -8,27 +10,25 @@ export default function CatalogueTopBar({
   viewMode,
   setViewMode,
 }) {
+  const { t } = useLang();
   return (
     <div className="topbar">
       {/* Results count */}
       <p className="topbar__count">
-        <span className="topbar__count-num">{totalCount}</span> produits trouvés
+        {t("cat.found", { n: totalCount })}
       </p>
 
       <div className="topbar__right">
         {/* Sort */}
         <div className="topbar__sort">
-          <label className="topbar__sort-label">Trier par</label>
+          <label className="topbar__sort-label" htmlFor="tri">{t("cat.sortBy")}</label>
           <select
+            id="tri"
             className="topbar__select"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
           >
-            {SORT_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
+            {SORT_OPTIONS.map((opt) => <option key={opt} value={opt}>{t(`sort.${opt}`)}</option>)}
           </select>
         </div>
 

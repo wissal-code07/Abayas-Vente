@@ -14,12 +14,13 @@ export default function AdminClients() {
       const params = {
         search: search || undefined,
         status: filter !== "tous" ? filter : undefined,
+        page_size: 1000,
       };
       const data         = await getAdminClients(params);
       const clientsArray = Array.isArray(data) ? data : data.results || [];
       setClients(clientsArray);
-    } catch (err) {
-      console.error(err);
+    } catch {
+      setClients([]);
     } finally {
       setLoading(false);
     }
@@ -27,7 +28,7 @@ export default function AdminClients() {
 
   useEffect(() => {
     fetchClients();
-  }, [search, filter]);
+  }, [search, filter]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const formatPrice = (p) => new Intl.NumberFormat("fr-DZ").format(p) + " DA";
 
@@ -44,7 +45,7 @@ export default function AdminClients() {
 
   const totalClients  = clients.length;
   const activeClients = clients.filter(c => c.is_active).length;
-  const totalRevenue  = clients.reduce((s, c) => s + (c.total_spent || 0), 0);
+  const totalRevenue  = clients.reduce((s, c) => s + Number(c.total_spent || 0), 0);
 
   return (
     <div className="admin-clients">

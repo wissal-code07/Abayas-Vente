@@ -12,7 +12,7 @@
 
 .admin-btn--primary {
   background: var(--gold);
-  color: var(--dark);
+  color: var(--on-gold);
   font-weight: 500;
 }
 .admin-btn--primary:hover { background: var(--gold-light); }
@@ -243,7 +243,7 @@
   left: 0;
   right: 0;
   background: var(--gold);
-  color: var(--dark);
+  color: var(--on-gold);
   font-size: 9px;
   letter-spacing: 1px;
   text-align: center;
@@ -397,7 +397,7 @@
   height: 10px;
   border-radius: 50%;
   flex-shrink: 0;
-  border: 1px solid rgba(255,255,255,0.2);
+  border: 1px solid rgba(var(--text-rgb), 0.2);
 }
 
 /* ── Table couleurs & tailles ── */
@@ -412,7 +412,7 @@
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  border: 1px solid rgba(255,255,255,0.15);
+  border: 1px solid rgba(var(--text-rgb), 0.15);
   display: inline-block;
   flex-shrink: 0;
 }

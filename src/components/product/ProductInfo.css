@@ -16,19 +16,19 @@
 .product-info__colors { display: flex; flex-wrap: wrap; gap: 10px; }
 .product-info__color-btn { width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; transition: all 0.2s; outline: 2px solid transparent; outline-offset: 3px; }
 .product-info__color-btn:hover { outline-color: var(--text-muted); }
-.product-info__color-btn--active { outline-color: var(--gold); border-color: var(--dark); }
+.product-info__color-btn--active { outline-color: var(--gold); border-color: var(--on-gold); }
 .product-info__sizes { display: flex; flex-wrap: wrap; gap: 8px; }
 .product-info__size-btn { min-width: 52px; height: 40px; padding: 0 12px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); font-family: 'Jost', sans-serif; font-size: 12px; letter-spacing: 1px; cursor: pointer; transition: all 0.2s; }
 .product-info__size-btn:hover { border-color: var(--text-muted); color: var(--text); }
-.product-info__size-btn--active { background: var(--gold); border-color: var(--gold); color: var(--dark); font-weight: 500; }
+.product-info__size-btn--active { background: var(--gold); border-color: var(--gold); color: var(--on-gold); font-weight: 500; }
 .product-info__qty { display: inline-flex; align-items: center; border: 1px solid var(--border); }
 .product-info__qty-btn { width: 44px; height: 44px; background: transparent; border: none; color: var(--text-muted); font-size: 20px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; }
 .product-info__qty-btn:hover { background: rgba(201,168,76,0.1); color: var(--gold); }
 .product-info__qty-num { width: 52px; text-align: center; font-family: 'Cormorant Garamond', serif; font-size: 20px; color: var(--text); border-left: 1px solid var(--border); border-right: 1px solid var(--border); line-height: 44px; }
 .product-info__actions { display: flex; gap: 12px; margin-bottom: 28px; }
-.product-info__add-btn { flex: 1; height: 52px; background: var(--gold); color: var(--dark); border: none; font-family: 'Jost', sans-serif; font-size: 11px; letter-spacing: 3px; text-transform: uppercase; font-weight: 500; cursor: pointer; transition: all 0.3s; }
+.product-info__add-btn { flex: 1; height: 52px; background: var(--gold); color: var(--on-gold); border: none; font-family: 'Jost', sans-serif; font-size: 11px; letter-spacing: 3px; text-transform: uppercase; font-weight: 500; cursor: pointer; transition: all 0.3s; }
 .product-info__add-btn:hover { background: var(--gold-light); }
-.product-info__add-btn--added { background: #1A4A1A; color: #90EE90; letter-spacing: 2px; }
+.product-info__add-btn--added { background: var(--success-bg); color: var(--success-text); letter-spacing: 2px; }
 .product-info__wishlist-btn { width: 52px; height: 52px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); font-size: 22px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; }
 .product-info__wishlist-btn:hover { border-color: var(--gold); color: var(--gold); }
 .product-info__shipping { display: flex; flex-direction: column; gap: 10px; padding: 20px; border: 1px solid var(--border); background: rgba(201,168,76,0.03); }

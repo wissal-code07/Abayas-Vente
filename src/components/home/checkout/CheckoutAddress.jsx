@@ -1,106 +1,70 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useAuth } from "../../../context/AuthContext";
-import { getAddresses } from "../../../services/authService";
+import { useLang } from "../../../i18n/LanguageContext";
+import { findWilayaCode, wilayaLabel } from "../../../lib/wilaya";
 import "./CheckoutAddress.css";
 
-const WILAYAS = [
-  "Alger (16)", "Oran (31)", "Constantine (25)", "Annaba (23)",
-  "Blida (09)", "Tizi Ouzou (15)", "Sétif (19)", "Sidi Bel Abbès (22)",
-  "Batna (05)", "Béjaïa (06)", "Tlemcen (13)", "Biskra (07)",
-];
+const PHONE = /^\+?[\d\s.-]{9,20}$/;
 
-export default function CheckoutAddress({ onNext, savedData }) {
+export default function CheckoutAddress({ addresses, wilayas, initial, onNext }) {
   const { user } = useAuth();
-  const [addresses, setAddresses] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [mode, setMode] = useState("saved");
-  const [selectedId, setSelectedId] = useState(null);
-  const [form, setForm] = useState(savedData?.form || {
-    firstName: user?.firstName || "",
-    lastName: user?.lastName || "",
-    address: "",
-    city: "",
-    wilaya: "",
-    phone: user?.phone || "",
+  const { t, lang } = useLang();
+  const defaut = addresses.find((a) => a.is_default) || addresses[0];
+  const [mode, setMode] = useState(initial?.id || (!initial && addresses.length) ? "saved" : "new");
+  const [selectedId, setSelectedId] = useState(initial?.id || defaut?.id || null);
+  const [form, setForm] = useState(initial && !initial.id ? initial : {
+    first_name: user?.firstName || "", last_name: user?.lastName || "", address: "", city: "",
+    wilaya_code: "", phone: user?.phone || "", save: true,
   });
   const [errors, setErrors] = useState({});
 
-  useEffect(() => {
-    const loadAddresses = async () => {
-      try {
-        const data = await getAddresses();
-        const addressesArray = Array.isArray(data) ? data : data.results || [];
-        setAddresses(addressesArray);
-        if (addressesArray.length > 0) {
-          setMode("saved");
-          const defaultAddr = addressesArray.find(a => a.default);
-          setSelectedId(defaultAddr?.id || addressesArray[0]?.id);
-        } else {
-          setMode("new");
-        }
-      } catch (err) {
-        console.error("Erreur chargement adresses:", err);
-        setMode("new");
-      } finally {
-        setLoading(false);
-      }
-    };
-    loadAddresses();
-  }, []);
-
   const setField = (field) => (e) => {
-    setForm(prev => ({ ...prev, [field]: e.target.value }));
-    setErrors(prev => ({ ...prev, [field]: "" }));
+    const value = e.target.type === "checkbox" ? e.target.checked : e.target.value;
+    setForm((prev) => ({ ...prev, [field]: value }));
+    setErrors((prev) => ({ ...prev, [field]: "" }));
   };
 
   const validate = () => {
     const e = {};
-    if (!form.firstName.trim()) e.firstName = "Requis";
-    if (!form.lastName.trim())  e.lastName  = "Requis";
-    if (!form.address.trim())   e.address   = "Requis";
-    if (!form.city.trim())      e.city      = "Requis";
-    if (!form.wilaya)           e.wilaya    = "Sélectionnez une wilaya";
-    if (!form.phone.trim())     e.phone     = "Requis";
+    ["first_name", "last_name", "address", "city"].forEach((f) => { if (!String(form[f] || "").trim()) e[f] = t("checkout.required"); });
+    if (!form.wilaya_code) e.wilaya_code = t("checkout.required");
+    if (!PHONE.test(form.phone || "")) e.phone = t("checkout.invalidPhone");
     return e;
   };
 
   const handleNext = () => {
     if (mode === "saved") {
-      const addr = addresses.find(a => a.id === selectedId);
-      if (addr) onNext({ mode: "saved", address: addr });
+      const addr = addresses.find((a) => a.id === selectedId);
+      if (!addr) return;
+      const code = findWilayaCode(wilayas, addr.wilaya);
+      if (!code) { setErrors({ saved: `${t("checkout.wilaya")} : ${t("checkout.required")}` }); return; }
+      onNext({ ...addr, wilaya_code: code });
     } else {
       const errs = validate();
-      if (Object.keys(errs).length) {
-        setErrors(errs);
-        return;
-      }
-      // Transmet les données sans appeler l'API (CheckoutPage s'en chargera)
-      onNext({ mode: "new", form });
+      if (Object.keys(errs).length) { setErrors(errs); return; }
+      onNext({ ...form, wilaya_code: Number(form.wilaya_code) });
     }
   };
 
-  if (loading) return <div className="checkout-address">Chargement...</div>;
+  const field = (name, label, props = {}) => (
+    <div className={`checkout-address__field ${errors[name] ? "error" : ""}`}>
+      <label className="checkout-address__label" htmlFor={`f-${name}`}>{label} *</label>
+      <input id={`f-${name}`} className="checkout-address__input" value={form[name] || ""} onChange={setField(name)} {...props} />
+      {errors[name] && <p className="checkout-address__error">{errors[name]}</p>}
+    </div>
+  );
 
   return (
     <div className="checkout-address">
-      <h2 className="checkout-section__title">
-        <span className="checkout-section__num">1</span>
-        Adresse de livraison
-      </h2>
+      <h2 className="checkout-section__title"><span className="checkout-section__num">1</span>{t("checkout.shippingAddress")}</h2>
 
       {addresses.length > 0 && (
         <div className="checkout-address__tabs">
-          <button
-            className={`checkout-address__tab ${mode === "saved" ? "checkout-address__tab--active" : ""}`}
-            onClick={() => setMode("saved")}
-          >
-            Mes adresses enregistrées
+          <button className={`checkout-address__tab ${mode === "saved" ? "checkout-address__tab--active" : ""}`} onClick={() => setMode("saved")}>
+            {t("checkout.savedAddresses")}
           </button>
-          <button
-            className={`checkout-address__tab ${mode === "new" ? "checkout-address__tab--active" : ""}`}
-            onClick={() => setMode("new")}
-          >
-            Nouvelle adresse
+          <button className={`checkout-address__tab ${mode === "new" ? "checkout-address__tab--active" : ""}`} onClick={() => setMode("new")}>
+            {t("checkout.newAddress")}
           </button>
         </div>
       )}
@@ -108,81 +72,50 @@ export default function CheckoutAddress({ onNext, savedData }) {
       {mode === "saved" && addresses.length > 0 && (
         <div className="checkout-address__saved">
           {addresses.map((addr) => (
-            <label
-              key={addr.id}
-              className={`checkout-address__card ${selectedId === addr.id ? "checkout-address__card--selected" : ""}`}
-            >
-              <input
-                type="radio"
-                name="address"
-                value={addr.id}
-                checked={selectedId === addr.id}
-                onChange={() => setSelectedId(addr.id)}
-                className="checkout-address__radio"
-              />
+            <label key={addr.id} className={`checkout-address__card ${selectedId === addr.id ? "checkout-address__card--selected" : ""}`}>
+              <input type="radio" name="address" checked={selectedId === addr.id} onChange={() => setSelectedId(addr.id)} className="checkout-address__radio" />
               <div className="checkout-address__card-content">
                 <div className="checkout-address__card-header">
                   {addr.label && <span className="checkout-address__card-label">{addr.label}</span>}
-                  {addr.default && <span className="checkout-address__default">Par défaut</span>}
+                  {addr.is_default && <span className="checkout-address__default">{t("checkout.default")}</span>}
                 </div>
-                <p className="checkout-address__card-name">{addr.firstName} {addr.lastName}</p>
+                <p className="checkout-address__card-name">{addr.first_name} {addr.last_name}</p>
                 <p className="checkout-address__card-text">{addr.address}</p>
                 <p className="checkout-address__card-text">{addr.city}, {addr.wilaya}</p>
                 <p className="checkout-address__card-text">{addr.phone}</p>
               </div>
             </label>
           ))}
+          {errors.saved && <p className="checkout-address__error">{errors.saved}</p>}
         </div>
       )}
 
       {mode === "new" && (
         <div className="checkout-address__form">
           <div className="checkout-address__row">
-            <div className={`checkout-address__field ${errors.firstName ? "error" : ""}`}>
-              <label className="checkout-address__label">Prénom *</label>
-              <input className="checkout-address__input" type="text" value={form.firstName} onChange={setField("firstName")} />
-              {errors.firstName && <p className="checkout-address__error">{errors.firstName}</p>}
-            </div>
-            <div className={`checkout-address__field ${errors.lastName ? "error" : ""}`}>
-              <label className="checkout-address__label">Nom *</label>
-              <input className="checkout-address__input" type="text" value={form.lastName} onChange={setField("lastName")} />
-              {errors.lastName && <p className="checkout-address__error">{errors.lastName}</p>}
-            </div>
+            {field("first_name", t("checkout.firstName"), { autoComplete: "given-name" })}
+            {field("last_name", t("checkout.lastName"), { autoComplete: "family-name" })}
           </div>
-
-          <div className={`checkout-address__field ${errors.address ? "error" : ""}`}>
-            <label className="checkout-address__label">Adresse *</label>
-            <input className="checkout-address__input" type="text" placeholder="N° Rue, Quartier" value={form.address} onChange={setField("address")} />
-            {errors.address && <p className="checkout-address__error">{errors.address}</p>}
-          </div>
-
+          {field("address", t("checkout.street"), { placeholder: t("checkout.streetPlaceholder"), autoComplete: "street-address" })}
           <div className="checkout-address__row">
-            <div className={`checkout-address__field ${errors.city ? "error" : ""}`}>
-              <label className="checkout-address__label">Ville *</label>
-              <input className="checkout-address__input" type="text" value={form.city} onChange={setField("city")} />
-              {errors.city && <p className="checkout-address__error">{errors.city}</p>}
-            </div>
-            <div className={`checkout-address__field ${errors.wilaya ? "error" : ""}`}>
-              <label className="checkout-address__label">Wilaya *</label>
-              <select className="checkout-address__input checkout-address__select" value={form.wilaya} onChange={setField("wilaya")}>
-                <option value="">Sélectionner...</option>
-                {WILAYAS.map(w => <option key={w} value={w}>{w}</option>)}
+            <div className={`checkout-address__field ${errors.wilaya_code ? "error" : ""}`}>
+              <label className="checkout-address__label" htmlFor="f-wilaya">{t("checkout.wilaya")} *</label>
+              <select id="f-wilaya" className="checkout-address__input checkout-address__select" value={form.wilaya_code} onChange={setField("wilaya_code")}>
+                <option value="">{t("checkout.choose")}</option>
+                {wilayas.map((w) => <option key={w.code} value={w.code}>{wilayaLabel(w, lang)}</option>)}
               </select>
-              {errors.wilaya && <p className="checkout-address__error">{errors.wilaya}</p>}
+              {errors.wilaya_code && <p className="checkout-address__error">{errors.wilaya_code}</p>}
             </div>
+            {field("city", t("checkout.city"), { autoComplete: "address-level2" })}
           </div>
-
-          <div className={`checkout-address__field ${errors.phone ? "error" : ""}`}>
-            <label className="checkout-address__label">Téléphone *</label>
-            <input className="checkout-address__input" type="tel" placeholder="+213 555 000 000" value={form.phone} onChange={setField("phone")} />
-            {errors.phone && <p className="checkout-address__error">{errors.phone}</p>}
-          </div>
+          {field("phone", t("checkout.phone"), { type: "tel", placeholder: "0555 00 00 00", autoComplete: "tel" })}
+          <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13, color: "var(--text-muted)", marginTop: 8 }}>
+            <input type="checkbox" checked={!!form.save} onChange={setField("save")} /> Enregistrer dans mes adresses
+          </label>
         </div>
       )}
 
-      <button className="checkout-section__next-btn" onClick={handleNext}>
-        Continuer vers la livraison →
-      </button>
+      <button className="checkout-section__next-btn" onClick={handleNext}>{t("checkout.toDelivery")}</button>
     </div>
   );
 }

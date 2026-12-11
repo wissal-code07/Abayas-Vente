@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
-import { getProducts, getCategories, getColors, getSizes } from "../services/productService";
+import { getProducts, getCategories, getColors, getSizes, PAGE_SIZE } from "../services/productService";
 
 // ── Hook pour la liste des produits avec filtres ──
 export function useProducts(filters = {}) {
+  const key = JSON.stringify(filters);
   const [products, setProducts]   = useState([]);
   const [loading, setLoading]     = useState(true);
   const [error, setError]         = useState(null);
@@ -14,19 +15,18 @@ export function useProducts(filters = {}) {
       setLoading(true);
       setError(null);
       try {
-        const data = await getProducts(filters);
+        const data = await getProducts(JSON.parse(key));
         setProducts(data.results);
         setTotalCount(data.count);
-        setTotalPages(Math.ceil(data.count / 8));
-      } catch (err) {
+        setTotalPages(Math.max(1, Math.ceil(data.count / PAGE_SIZE)));
+      } catch {
         setError("Erreur lors du chargement des produits.");
-        console.error(err);
       } finally {
         setLoading(false);
       }
     };
     fetchProducts();
-  }, [JSON.stringify(filters)]);
+  }, [key]);
 
   return { products, loading, error, totalCount, totalPages };
 }
@@ -49,8 +49,8 @@ export function useProductFilters() {
         setCategories(cats);
         setColors(cols);
         setSizes(sizs);
-      } catch (err) {
-        console.error("Erreur filtres:", err);
+      } catch {
+        // filtres indisponibles : la page reste utilisable sans eux
       } finally {
         setLoading(false);
       }

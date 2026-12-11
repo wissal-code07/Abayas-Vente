@@ -1,80 +1,55 @@
+import { useLang } from "../../i18n/LanguageContext";
+import { formatPrice, localized } from "../../lib/format";
+import { isOutOfStock, needsOptions, quickAdd } from "../../lib/quickAdd";
+import { pathFor } from "../../lib/navigation";
+import Stars from "../ui/Stars";
 import "./CatalogueCard.css";
 
-export default function CatalogueCard({ product, viewMode, onAddToCart, navigate, isAuthenticated }) {
-  const { id, name, category, price, old_price, badge,
-          primary_image, sizes, colors, discount_percent } = product;
+export default function CatalogueCard({ product, viewMode = "grid", onAddToCart, navigate }) {
+  const { t, lang } = useLang();
+  const { category, price, old_price, badge, primary_image, sizes, discount_percent, rating } = product;
+  const rupture = isOutOfStock(product);
 
-  const formatPrice = (p) => new Intl.NumberFormat("fr-DZ").format(p) + " DA";
-  //Clic sur la carte pour voir les détails du produit
-  const handleCardClick = () => { if (navigate) navigate("product", product); };
+  const open = (e) => { e?.preventDefault(); navigate("product", product); };
+  const add = (e) => { e.stopPropagation(); e.preventDefault(); quickAdd(product, { onAddToCart, navigate }); };
+  const label = rupture ? t("product.outOfStock") : needsOptions(product) ? t("product.chooseOptions") : t("product.addToCart");
 
-  //Click sur "Ajouter au panier" = verifer si connecté
-  const handleAddToCart = (e) => {
-    e.stopPropagation();
-    if (!isAuthenticated) {
-      // Rediriger vers la page de connexion
-      navigate("login");
-    } else {
-      onAddToCart(product);
-    }
-  };
-
-
-  //Click sur l'oeil = toujours accessible même si pas connecté
-  const handleViewDetails = (e) => {
-    e.stopPropagation();
-    navigate("product", product);
-  };
   return (
-    <article className={`cat-card cat-card--${viewMode}`} onClick={handleCardClick} style={{ cursor: "pointer" }}>
-      {/* Image */}
-      <div 
-      className="cat-card__img" 
-      style={!primary_image ? {background: "var(--dark3)"} : {}}
-      >  
-        {primary_image ? (
-          <img src={primary_image} alt={name} className="cat-card__img-photo" />
-        ) : (
-          <div className="cat-card__img-placeholder" />
-        )}
-        {badge && (
+    <article className={`cat-card cat-card--${viewMode}`} onClick={open} style={{ cursor: "pointer" }}>
+      <div className="cat-card__img" style={!primary_image ? { background: "var(--dark3)" } : {}}>
+        {primary_image
+          ? <img src={primary_image} alt={localized(product, "name", lang)} className="cat-card__img-photo" loading="lazy" />
+          : <div className="cat-card__img-placeholder" />}
+        {badge && !rupture && (
           <span className={`cat-card__badge cat-card__badge--${badge}`}>
-            {badge === "new" ? "Nouveau" : `-${discount_percent}%`}
+            {badge === "new" ? t("product.new") : discount_percent ? `-${discount_percent}%` : "Promo"}
           </span>
         )}
+        {rupture && <span className="cat-card__badge cat-card__badge--promo">{t("product.outOfStock")}</span>}
         <div className="cat-card__overlay">
-          {/* Ajouter au panier avec verification d'authentification*/}
-          <button className="cat-card__quick-btn" onClick={handleAddToCart}
-          >
-            {isAuthenticated ? "Ajouter au panier" : "Se connecter pour acheter"}
-          </button>
-          <button className="cat-card__quick-icon" 
-          aria-label="Voir les détails"
-          onClick={handleViewDetails}>👁</button>
+          <button className="cat-card__quick-btn" onClick={add} disabled={rupture}>{label}</button>
         </div>
       </div>
 
-      {/* Infos */}
       <div className="cat-card__info">
-        <p className="cat-card__category">{category?.name || category}</p>
-        <h3 className="cat-card__name">{name}</h3>
+        <p className="cat-card__category">{localized(category, "name", lang)}</p>
+        <h3 className="cat-card__name">
+          <a href={pathFor("product", product)} onClick={open}>{localized(product, "name", lang)}</a>
+        </h3>
+        {rating?.count > 0 && <Stars value={rating.average} count={rating.count} small />}
 
         {viewMode === "list" && sizes?.length > 0 && (
           <div className="cat-card__sizes">
-            {sizes.map((s) => (<span className="cat-card__size-tag" key={s.id || s}>{s.name || s}</span>))}
+            {sizes.map((s) => <span className="cat-card__size-tag" key={s.id}>{s.name}</span>)}
           </div>
         )}
 
         <div className="cat-card__footer">
           <div className="cat-card__pricing">
-            <span className="cat-card__price">{formatPrice(price)}</span>
-            {old_price && <span className="cat-card__price-old">{formatPrice(old_price)}</span>}
+            <span className="cat-card__price">{formatPrice(price, lang)}</span>
+            {old_price && <span className="cat-card__price-old">{formatPrice(old_price, lang)}</span>}
           </div>
-          <button className="cat-card__add-btn" onClick={handleAddToCart}
-          aria-label={`Ajouter ${name} au panier`}
-          title={!isAuthenticated ? "connectez-vous pour acheter" : ""}>
-            {isAuthenticated ? "+" :"" }
-          </button>
+          <button className="cat-card__add-btn" onClick={add} disabled={rupture} aria-label={label} title={label}>+</button>
         </div>
       </div>
     </article>

@@ -1,39 +1,28 @@
 import api from "./api";
 
-// ── Liste des produits avec filtres ──
-export const getProducts = async (params = {}) => {
-  // params: { category, color, size, badge, min_price, max_price, search, ordering, page }
-  const response = await api.get("/products/", { params });
-  return response.data;
-  // Retourne: { count, next, previous, results: [...] }
-};
+export const PAGE_SIZE = 12;
 
-// ── Détail d'un produit par slug ──
-export const getProduct = async (slug) => {
-  const response = await api.get(`/products/${slug}/`);
-  return response.data;
-};
+// Liste des produits : { count, next, previous, results }
+export const getProducts = async (params = {}) =>
+  (await api.get("/products/", { params: { page_size: PAGE_SIZE, ...params } })).data;
 
-// ── Produits similaires ──
-export const getSimilarProducts = async (slug) => {
-  const response = await api.get(`/products/${slug}/similar/`);
-  return response.data;
-};
+export const searchProducts = async (query, limit = 6) =>
+  (await api.get("/products/", { params: { search: query, page_size: limit } })).data.results;
 
-// ── Catégories ──
-export const getCategories = async () => {
-  const response = await api.get("/products/categories/list/");
-  return response.data;
-};
+export const getProduct = async (slug) => (await api.get(`/products/${slug}/`)).data;
+export const getSimilarProducts = async (slug) => (await api.get(`/products/${slug}/similar/`)).data;
 
-// ── Couleurs ──
-export const getColors = async () => {
-  const response = await api.get("/products/colors/list/");
-  return response.data;
-};
+export const getCategories = async () => (await api.get("/products/categories/list/")).data;
+export const getColors = async () => (await api.get("/products/colors/list/")).data;
+export const getSizes = async () => (await api.get("/products/sizes/list/")).data;
 
-// ── Tailles ──
-export const getSizes = async () => {
-  const response = await api.get("/products/sizes/list/");
-  return response.data;
-};
+// ── Avis ──
+export const getReviews = async (slug) => (await api.get(`/products/${slug}/reviews/`)).data;
+export const saveReview = async (slug, rating, comment) =>
+  (await api.post(`/products/${slug}/reviews/`, { rating, comment })).data;
+export const deleteReview = async (slug) => { await api.delete(`/products/${slug}/reviews/`); };
+
+// ── Favoris ──
+export const getFavorites = async () => (await api.get("/products/favorites/")).data;
+export const addFavorite = async (productId) => (await api.post("/products/favorites/", { product_id: productId })).data;
+export const removeFavorite = async (productId) => { await api.delete(`/products/favorites/${productId}/`); };

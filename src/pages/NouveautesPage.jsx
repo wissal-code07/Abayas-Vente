@@ -1,19 +1,19 @@
 // src/pages/NouveautesPage.jsx
 import { useState, useEffect } from "react";
 import { getProducts } from "../services/productService";
-import { useAuth } from "../context/AuthContext";
+import { useLang } from "../i18n/LanguageContext";
 import CatalogueCard from "../components/catalogue/CatalogueCard";
 import "./NouveautesPage.css";
 
 export default function NouveautesPage({ onAddToCart, navigate }) {
-  const { isAuthenticated } = useAuth();
+  const { t } = useLang();
   const [products, setProducts] = useState([]);
   const [loading, setLoading]   = useState(true);
   const [error, setError]       = useState(null);
 
   useEffect(() => {
     setLoading(true);
-    getProducts({ badge: "new", ordering: "-created_at" })
+    getProducts({ badge: "new", ordering: "-created_at", page_size: 100 })
       .then(data => setProducts(data.results || []))
       .catch(() => setError("Erreur lors du chargement des nouveautés."))
       .finally(() => setLoading(false));
@@ -22,8 +22,8 @@ export default function NouveautesPage({ onAddToCart, navigate }) {
   return (
     <div className="nouveautes-page">
       <div className="nouveautes-page__hero">
-        <span className="nouveautes-page__tag">Vient d'arriver</span>
-        <h1 className="nouveautes-page__title">Les <em>Nouveautés</em></h1>
+        <span className="nouveautes-page__tag">{t("new.tag")}</span>
+        <h1 className="nouveautes-page__title" dangerouslySetInnerHTML={{ __html: t("new.title") }} />
         <p className="nouveautes-page__desc">
           Découvrez en avant-première nos dernières créations.
           Des pièces exclusives renouvelées chaque semaine.
@@ -32,16 +32,16 @@ export default function NouveautesPage({ onAddToCart, navigate }) {
       </div>
 
       <div className="nouveautes-page__banner">
-        <span>✦ Nouvelle livraison chaque semaine</span>
-        <span>✦ Quantités limitées</span>
-        <span>✦ Livraison gratuite dès 5 000 DA</span>
+        <span>{t("new.b1")}</span>
+        <span>{t("new.b2")}</span>
+        <span>{t("new.b3")}</span>
       </div>
 
       <div className="nouveautes-page__content">
         {loading && (
           <div className="nouveautes-page__loading">
             <div className="catalogue-page__spinner" />
-            <p>Chargement des nouveautés...</p>
+            <p>{t("common.loading")}</p>
           </div>
         )}
 
@@ -62,7 +62,7 @@ export default function NouveautesPage({ onAddToCart, navigate }) {
 
             {products.length === 0 ? (
               <div className="nouveautes-page__empty">
-                <p>Aucune nouveauté pour le moment. Revenez bientôt !</p>
+                <p>{t("new.none")}</p>
                 <button className="btn btn--outline" onClick={() => navigate("catalogue")}>
                   Voir toute la collection
                 </button>
@@ -76,7 +76,6 @@ export default function NouveautesPage({ onAddToCart, navigate }) {
                     viewMode="grid"
                     onAddToCart={onAddToCart}
                     navigate={navigate}
-                    isAuthenticated={isAuthenticated}
                   />
                 ))}
               </div>

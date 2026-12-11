@@ -16,7 +16,7 @@
 .acc-addresses__input:focus { border-color: var(--gold); }
 .acc-addresses__select { cursor: pointer; }
 .acc-addresses__select option { background: var(--dark3); }
-.acc-addresses__error { font-size: 11px; color: #cc6666; }
+.acc-addresses__error { font-size: 11px; color: var(--error-text); }
 .acc-addresses__form-actions { display: flex; gap: 12px; margin-top: 8px; }
 
 /* ── Cards ── */
@@ -24,7 +24,7 @@
 .acc-addresses__card { border: 1px solid var(--border); background: var(--dark2); padding: 24px; display: flex; flex-direction: column; gap: 6px; position: relative; transition: border-color 0.25s; }
 .acc-addresses__card:hover { border-color: rgba(201,168,76,0.3); }
 .acc-addresses__card--default { border-color: var(--gold); }
-.acc-addresses__default-badge { position: absolute; top: 16px; right: 16px; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; background: var(--gold); color: var(--dark); padding: 3px 10px; }
+.acc-addresses__default-badge { position: absolute; top: 16px; right: 16px; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; background: var(--gold); color: var(--on-gold); padding: 3px 10px; }
 .acc-addresses__card-label { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: var(--gold); margin-bottom: 4px; }
 .acc-addresses__card-name { font-family: 'Cormorant Garamond', serif; font-size: 18px; color: var(--text); }
 .acc-addresses__card-text { font-size: 13px; color: var(--text-muted); line-height: 1.6; }

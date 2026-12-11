@@ -4,7 +4,7 @@
 }
 .hero__bg {
   position: absolute; inset: 0;
-  background: radial-gradient(ellipse at 70% 50%, #1a1408 0%, #0D0D0D 60%);
+  background: radial-gradient(ellipse at 70% 50%, var(--hero-glow) 0%, var(--dark) 60%);
 }
 .hero__pattern {
   position: absolute; inset: 0; opacity: 0.04;

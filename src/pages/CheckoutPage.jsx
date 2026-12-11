@@ -1,137 +1,167 @@
-import { useState } from "react";
-import { createOrder } from "../services/orderService";
-import { createAddress } from "../services/authService";
+import { useCallback, useEffect, useState } from "react";
+import { useCart } from "../context/CartContext";
+import { useLang } from "../i18n/LanguageContext";
+import { createAddress, getAddresses } from "../services/authService";
+import { createOrder, getCheckoutConfig, getQuote } from "../services/orderService";
+import { apiError } from "../lib/format";
 import CheckoutProgress from "../components/home/checkout/CheckoutProgress";
 import CheckoutAddress from "../components/home/checkout/CheckoutAddress";
 import CheckoutDelivery from "../components/home/checkout/CheckoutDelivery";
 import CheckoutPayment from "../components/home/checkout/CheckoutPayment";
 import CheckoutSummary from "../components/home/checkout/CheckoutSummary";
-import CheckoutConfirmation from "../components/home/checkout/CheckoutConfirmation";
 import "./CheckoutPage.css";
 
-const STEPS = ["address", "delivery", "payment"];
+export default function CheckoutPage({ navigate }) {
+  const { cart, subtotal, clearCart } = useCart();
+  const { t } = useLang();
+  const [config, setConfig] = useState(null);
+  const [addresses, setAddresses] = useState([]);
+  const [loadError, setLoadError] = useState("");
+  const [step, setStep] = useState("address");
+  const [completed, setCompleted] = useState([]);
+  const [address, setAddress] = useState(null);
+  const [delivery, setDelivery] = useState("standard");
+  const [couponCode, setCouponCode] = useState("");
+  const [couponError, setCouponError] = useState("");
+  const [quote, setQuote] = useState({ subtotal, discount: 0, delivery_price: 0, total: subtotal });
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
 
-export default function CheckoutPage({ cart, navigate, onOrderSuccess }) {
-  const [currentStep, setCurrentStep]       = useState("address");
-  const [completedSteps, setCompletedSteps] = useState([]);
-  const [confirmed, setConfirmed]           = useState(false);
-  const [submitting, setSubmitting]         = useState(false);
-  const [orderData, setOrderData]           = useState({ address: null, deliveryOption: null, paymentId: null, cart });
-  const [createdOrder, setCreatedOrder]     = useState(null);
+  useEffect(() => {
+    Promise.all([getCheckoutConfig(), getAddresses()])
+      .then(([cfg, addr]) => { setConfig(cfg); setAddresses(addr); })
+      .catch((err) => setLoadError(apiError(err)));
+  }, []);
 
-  const completeStep = async (step, data) => {
-    let updatedData = { ...orderData, ...data };
-
-    // Si c'est une nouvelle adresse (sans id), on la sauvegarde en base
-    if (step === "address" && updatedData.address && !updatedData.address.id) {
-      try {
-        // Convertir les champs camelCase → snake_case pour l'API
-        const addressForApi = {
-          first_name: updatedData.address.firstName,
-          last_name: updatedData.address.lastName,
-          address: updatedData.address.address,
-          city: updatedData.address.city,
-          wilaya: updatedData.address.wilaya,
-          phone: updatedData.address.phone,
-          label: updatedData.address.label || "",
-        };
-        const newAddress = await createAddress(addressForApi);
-        updatedData.address = newAddress;
-      } catch (err) {
-        console.error("Erreur création adresse:", err);
-        alert("Erreur lors de l'enregistrement de l'adresse. Veuillez réessayer.");
-        return;
-      }
+  // Le serveur calcule livraison, remise et total : l'affichage correspond toujours à ce qui sera facturé.
+  const refreshQuote = useCallback(async (code = couponCode) => {
+    try {
+      const q = await getQuote({
+        subtotal, coupon_code: code, delivery_method: delivery,
+        ...(address?.wilaya_code && { wilaya_code: address.wilaya_code }),
+      });
+      setQuote(q);
+      setCouponError("");
+      return true;
+    } catch (err) {
+      setCouponError(apiError(err));
+      return false;
     }
+  }, [subtotal, couponCode, delivery, address]);
 
-    setOrderData(updatedData);
-    setCompletedSteps(prev => [...new Set([...prev, step])]);
+  useEffect(() => { refreshQuote(); }, [refreshQuote]);
 
-    const nextIndex = STEPS.indexOf(step) + 1;
+  const applyCoupon = async (code) => {
+    const ok = await refreshQuote(code);
+    if (ok) setCouponCode(code.toUpperCase());
+  };
 
-    if (nextIndex < STEPS.length) {
-      setCurrentStep(STEPS[nextIndex]);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } else {
-      setSubmitting(true);
-      try {
-        const addr = updatedData.address;
-        const payload = {
-          items: cart.map(item => ({
-            product_id: item.id,
-            quantity:   item.quantity,
-            size:       item.selectedSize  || "",
-            color:      item.selectedColor || "",
-          })),
-          shipping_name:    `${addr.first_name || addr.firstName} ${addr.last_name || addr.lastName}`,
-          shipping_address: addr.address,
-          shipping_city:    addr.city,
-          shipping_wilaya:  addr.wilaya,
-          shipping_phone:   addr.phone,
-          delivery_method:  updatedData.deliveryOption.id,
-          payment_method:   updatedData.paymentId,
-          notes:            "",
-        };
-        const order = await createOrder(payload);
-        setCreatedOrder(order);
-        if (onOrderSuccess) onOrderSuccess();
-        setConfirmed(true);
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      } catch (err) {
-        alert("Erreur lors de la création de la commande. Veuillez réessayer.");
-        console.error(err);
-      } finally {
-        setSubmitting(false);
+  const goTo = (next, done) => {
+    setCompleted((prev) => [...new Set([...prev, done])]);
+    setStep(next);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const submit = async (paymentMethod, notes) => {
+    setSubmitting(true);
+    setError("");
+    try {
+      // Nouvelle adresse : on l'enregistre dans le compte si demandé
+      if (!address.id && address.save) {
+        const wilaya = config.wilayas.find((w) => w.code === address.wilaya_code);
+        createAddress({
+          first_name: address.first_name, last_name: address.last_name, address: address.address,
+          city: address.city, wilaya: wilaya?.name || "", phone: address.phone,
+        }).catch(() => {});
       }
+      const order = await createOrder({
+        items: cart.map((i) => ({ product_id: i.id, quantity: i.quantity, size: i.selectedSize || "", color: i.selectedColor || "" })),
+        shipping_name: `${address.first_name} ${address.last_name}`.trim(),
+        shipping_address: address.address,
+        shipping_city: address.city,
+        shipping_phone: address.phone,
+        wilaya_code: address.wilaya_code,
+        delivery_method: delivery,
+        payment_method: paymentMethod,
+        coupon_code: couponCode,
+        notes,
+      });
+      clearCart();
+      if (order.payment_method === "card" && order.payment_url) {
+        window.location.assign(order.payment_url); // page de paiement sécurisée Chargily
+      } else {
+        navigate(`/commande/confirmation/${order.id}`, null, { replace: true });
+      }
+    } catch (err) {
+      setError(apiError(err, "Erreur lors de la création de la commande."));
+      setSubmitting(false);
     }
   };
 
-  const goBack = () => {
-    const prevIndex = STEPS.indexOf(currentStep) - 1;
-    if (prevIndex >= 0) setCurrentStep(STEPS[prevIndex]);
-  };
-
-  const goToStep = (step) => { if (completedSteps.includes(step)) setCurrentStep(step); };
-
-  if (confirmed) {
+  if (cart.length === 0 && !submitting) {
     return (
-      <div className="checkout-page checkout-page--confirmed">
-        <CheckoutConfirmation orderData={{ ...orderData, cart, orderNumber: createdOrder?.order_number }} navigate={navigate} />
+      <div className="checkout-page" style={{ textAlign: "center", paddingTop: 160 }}>
+        <p style={{ marginBottom: 24 }}>{t("checkout.emptyCart")}</p>
+        <button className="btn btn-primary" onClick={() => navigate("catalogue")}>{t("cart.seeCollection")}</button>
       </div>
     );
   }
+
+  const wilaya = config?.wilayas.find((w) => w.code === address?.wilaya_code);
 
   return (
     <div className="checkout-page">
       <div className="checkout-page__hero">
         <button className="checkout-page__logo" onClick={() => navigate("home")}>Abayas<span>Vente</span></button>
-        <p className="checkout-page__secure">🔒 Paiement sécurisé</p>
+        <p className="checkout-page__secure">{t("checkout.secure")}</p>
       </div>
 
       <div className="checkout-page__progress-wrap">
-        <CheckoutProgress currentStep={currentStep} completedSteps={completedSteps} onStepClick={goToStep} />
+        <CheckoutProgress currentStep={step} completedSteps={completed} onStepClick={setStep} />
       </div>
 
       <div className="checkout-page__layout">
         <div className="checkout-page__form">
-          {submitting && (
-            <div className="checkout-page__submitting">
-              <div className="catalogue-page__spinner" />
-              <p>Création de votre commande...</p>
-            </div>
+          {loadError && <p role="alert" className="checkout-address__error">{loadError}</p>}
+          {!config && !loadError && <p>{t("common.loading")}</p>}
+          {config && step === "address" && (
+            <CheckoutAddress
+              addresses={addresses}
+              wilayas={config.wilayas}
+              initial={address}
+              onNext={(addr) => { setAddress(addr); goTo("delivery", "address"); }}
+            />
           )}
-          {!submitting && currentStep === "address" && (
-            <CheckoutAddress onNext={(data) => completeStep("address", { address: data.mode === "saved" ? data.address : data.form })} savedData={orderData} />
+          {config && step === "delivery" && (
+            <CheckoutDelivery
+              methods={config.delivery_methods}
+              wilaya={wilaya}
+              initial={delivery}
+              onBack={() => setStep("address")}
+              onNext={(m) => { setDelivery(m); goTo("payment", "delivery"); }}
+            />
           )}
-          {!submitting && currentStep === "delivery" && (
-            <CheckoutDelivery onNext={(data) => completeStep("delivery", { deliveryOption: data.deliveryOption })} onBack={goBack} savedData={orderData} />
-          )}
-          {!submitting && currentStep === "payment" && (
-            <CheckoutPayment onNext={(data) => completeStep("payment", { paymentId: data.paymentId })} onBack={goBack} savedData={orderData} />
+          {config && step === "payment" && (
+            <CheckoutPayment
+              methods={config.payment_methods}
+              total={quote.total}
+              submitting={submitting}
+              error={error}
+              onBack={() => setStep("delivery")}
+              onSubmit={submit}
+            />
           )}
         </div>
         <div className="checkout-page__summary">
-          <CheckoutSummary cart={cart} deliveryOption={orderData.deliveryOption} />
+          <CheckoutSummary
+            cart={cart}
+            quote={quote}
+            deliveryKnown={!!address?.wilaya_code}
+            couponCode={couponCode}
+            couponError={couponError}
+            onApplyCoupon={applyCoupon}
+            onRemoveCoupon={() => { setCouponCode(""); setCouponError(""); }}
+          />
         </div>
       </div>
     </div>

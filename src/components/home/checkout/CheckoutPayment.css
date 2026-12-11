@@ -17,7 +17,7 @@
 .checkout-payment__info { flex: 1; }
 .checkout-payment__info-top { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; flex-wrap: wrap; }
 .checkout-payment__label { font-family: 'Cormorant Garamond', serif; font-size: 18px; color: var(--text); }
-.checkout-payment__badge { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; background: var(--gold); color: var(--dark); padding: 2px 8px; font-weight: 500; }
+.checkout-payment__badge { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; background: var(--gold); color: var(--on-gold); padding: 2px 8px; font-weight: 500; }
 .checkout-payment__desc { font-size: 12px; color: var(--text-muted); line-height: 1.6; }
 
 /* ── Card form ── */
@@ -39,7 +39,7 @@
 }
 .checkout-payment__input:focus { border-color: var(--gold); }
 .checkout-payment__input.error { border-color: #cc4444; }
-.checkout-payment__error { font-size: 11px; color: #cc6666; }
+.checkout-payment__error { font-size: 11px; color: var(--error-text); }
 
 .checkout-payment__card-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .checkout-payment__secure { font-size: 11px; color: var(--text-muted); letter-spacing: 0.5px; padding-top: 4px; }
@@ -55,7 +55,7 @@
 .checkout-payment__virement-row { display: flex; gap: 16px; font-size: 13px; }
 .checkout-payment__virement-row span:first-child { color: var(--text-muted); min-width: 100px; }
 .checkout-payment__virement-row span:last-child { color: var(--text); font-weight: 400; }
-.checkout-payment__virement-note { font-size: 11px; color: #cc8844; line-height: 1.5; }
+.checkout-payment__virement-note { font-size: 11px; color: var(--warning-text); line-height: 1.5; }
 
 @media (max-width: 768px) {
   .checkout-payment__card-form { padding: 20px; }

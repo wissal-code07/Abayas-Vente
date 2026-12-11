@@ -2,13 +2,13 @@
   position: fixed; top: 0; left: 0; right: 0; z-index: 100;
   display: flex; align-items: center; justify-content: space-between;
   padding: 20px 48px;
-  background: linear-gradient(to bottom, rgba(13,13,13,0.95), rgba(13,13,13,0));
+  background: linear-gradient(to bottom, rgba(var(--bg-rgb), 0.95), rgba(var(--bg-rgb), 0));
   border-bottom: 1px solid transparent;
   transition: all 0.4s ease;
   height: var(--nav-height);
 }
 .navbar--scrolled {
-  background: rgba(13,13,13,0.97);
+  background: rgba(var(--bg-rgb), 0.97);
   border-bottom-color: var(--border);
 }
 
@@ -43,10 +43,10 @@
   letter-spacing: 2px; text-transform: uppercase;
   transition: all var(--transition);
 }
-.navbar__cart:hover { background: var(--gold); color: var(--dark); }
+.navbar__cart:hover { background: var(--gold); color: var(--on-gold); }
 
 .navbar__cart-count {
-  background: var(--gold); color: var(--dark);
+  background: var(--gold); color: var(--on-gold);
   font-size: 10px; font-weight: 500;
   width: 18px; height: 18px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
@@ -97,7 +97,7 @@
   cursor: pointer; transition: all 0.2s; text-align: center;
   display: flex; align-items: center; justify-content: center; gap: 10px;
 }
-.navbar__drawer-cart:hover { background: var(--gold); color: var(--dark); }
+.navbar__drawer-cart:hover { background: var(--gold); color: var(--on-gold); }
 
 /* ── Responsive ── */
 @media (max-width: 1024px) {
@@ -116,5 +116,6 @@
 
 @media (max-width: 480px) {
   .navbar { padding: 14px 16px; }
+  .navbar__actions { gap: 12px; }
   .navbar__logo { font-size: 18px; }
 }

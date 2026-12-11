@@ -1,223 +1,85 @@
-// src/components/admin/AdminStats.jsx
-import { useState, useEffect } from "react";
-import { getAdminStats, getRevenueData, getAdminOrders, getAdminProducts, getAdminClients } from "../../services/adminService";
-import "./AdminStats.css";
+import { useEffect, useState } from "react";
+import { getAdminStats, getRevenueData } from "../../services/adminService";
+import { formatPrice, PeriodSelect, RevenueBars, STATUS, Variation } from "./adminUtils";
+
+function HBars({ rows, valueKey, format }) {
+  const max = Math.max(...rows.map((r) => Number(r[valueKey])), 1);
+  if (!rows.length) return <p className="admin-muted">Aucune vente sur la période.</p>;
+  return rows.map((r) => (
+    <div key={r.name} className="admin-hbar">
+      <span>{r.name}</span>
+      <div className="admin-hbar__track"><div className="admin-hbar__fill" style={{ width: `${(Number(r[valueKey]) / max) * 100}%` }} /></div>
+      <span className="admin-hbar__value">{format(r)}</span>
+    </div>
+  ));
+}
 
 export default function AdminStats() {
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [stats, setStats] = useState({});
-  const [revenueData, setRevenueData] = useState([]);
-  const [orders, setOrders] = useState([]);
-  const [products, setProducts] = useState([]);
-  const [clients, setClients] = useState([]);
-
-  const formatPrice = (p) => new Intl.NumberFormat("fr-DZ").format(p) + " DA";
+  const [period, setPeriod] = useState(30);
+  const [stats, setStats] = useState(null);
+  const [revenue, setRevenue] = useState([]);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const [statsRes, revenueRes, ordersRes, productsRes, clientsRes] = await Promise.all([
-          getAdminStats(),
-          getRevenueData(),
-          getAdminOrders({ limit: 1000 }), // on prend beaucoup pour avoir toutes les commandes
-          getAdminProducts({ limit: 1000 }),
-          getAdminClients({ limit: 1000 })
-        ]);
+    Promise.all([getAdminStats(period), getRevenueData(period)])
+      .then(([s, r]) => { setStats(s); setRevenue(r); })
+      .catch(() => setError("Impossible de charger les statistiques."));
+  }, [period]);
 
-        setStats(statsRes);
-        setRevenueData(revenueRes);
-        setOrders(Array.isArray(ordersRes) ? ordersRes : ordersRes.results || []);
-        setProducts(Array.isArray(productsRes) ? productsRes : productsRes.results || []);
-        setClients(Array.isArray(clientsRes) ? clientsRes : clientsRes.results || []);
-      } catch (err) {
-        console.error("Erreur chargement stats", err);
-        setError("Impossible de charger les statistiques.");
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchData();
-  }, []);
+  if (error) return <p className="admin-error">{error}</p>;
+  if (!stats) return <div>Chargement…</div>;
 
-  if (loading) return <div className="admin-stats"><p>Chargement des statistiques...</p></div>;
-  if (error) return <div className="admin-stats"><p className="error">{error}</p></div>;
-
-  // ─── Calculs ───
-  // Revenus totaux de la semaine (à partir de revenueData)
-  const totalRevenue = revenueData.reduce((s, d) => s + d.value, 0);
-  const totalOrders = orders.length;
-  const totalClients = clients.length;
-
-  // Taux de livraison : commandes livrées / total
-  const delivered = orders.filter(o => o.status === 'delivered').length;
-  const deliveryRate = totalOrders ? ((delivered / totalOrders) * 100).toFixed(1) + "%" : "0%";
-
-  // Statuts commandes
-  const statusCounts = {
-    pending:    orders.filter(o => o.status === 'pending').length,
-    confirmed:  orders.filter(o => o.status === 'confirmed').length,
-    shipped:    orders.filter(o => o.status === 'shipped').length,
-    delivered:  delivered,
-    cancelled:  orders.filter(o => o.status === 'cancelled').length,
-  };
-  const statusColors = {
-    pending: "#C9A84C",
-    confirmed: "#4488cc",
-    shipped: "#4488cc",
-    delivered: "#44aa66",
-    cancelled: "#cc4444"
-  };
-
-  // Catégories
-  const categories = ["Classique", "Soirée", "Moderne", "Premium"];
-  const catData = categories.map(cat => {
-    const prods = products.filter(p => p.category === cat);
-    const count = prods.length;
-    const revenue = prods.reduce((s, p) => s + (p.sold || 0) * p.price, 0);
-    return { name: cat, count, revenue };
-  });
-  const maxCatRevenue = Math.max(...catData.map(c => c.revenue), 0);
-
-  // Top 5 produits par ventes
-  const topProducts = [...products]
-    .filter(p => p.sold > 0)
-    .sort((a, b) => (b.sold || 0) - (a.sold || 0))
-    .slice(0, 5);
-
-  // Revenu max pour le graphique
-  const maxRevenue = Math.max(...revenueData.map(d => d.value), 0);
+  const totalStatuts = Object.values(stats.status_breakdown).reduce((a, b) => a + b, 0);
+  const commandes = revenue.reduce((s, d) => s + d.orders, 0);
 
   return (
-    <div className="admin-stats">
+    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
       <div className="admin-section__header">
         <h2 className="admin-section__title">Statistiques</h2>
-        <p className="admin-section__date">{new Date().toLocaleDateString("fr-FR")}</p>
+        <PeriodSelect value={period} onChange={setPeriod} />
       </div>
 
-      {/* KPIs */}
-      <div className="admin-stats__kpis">
-        {[
-          { label: "CA Semaine",    value: formatPrice(totalRevenue), icon: "✦", color: "var(--gold)" },
-          { label: "Commandes",     value: totalOrders,               icon: "◻", color: "#4488cc"    },
-          { label: "Clients",       value: totalClients,              icon: "◯", color: "#44aa66"    },
-          { label: "Taux livraison", value: deliveryRate,             icon: "◈", color: "#44aa66"    },
-        ].map(k => (
-          <div key={k.label} className="admin-stats__kpi">
-            <span className="admin-stats__kpi-icon" style={{color: k.color}}>{k.icon}</span>
-            <span className="admin-stats__kpi-value" style={{color: k.color}}>{k.value}</span>
-            <span className="admin-stats__kpi-label">{k.label}</span>
-          </div>
-        ))}
+      <div className="admin-kpis">
+        <div className="admin-kpi"><p className="admin-kpi__label">Chiffre d'affaires</p><p className="admin-kpi__value">{formatPrice(stats.revenue.value)}</p><Variation {...stats.revenue} /></div>
+        <div className="admin-kpi"><p className="admin-kpi__label">Commandes</p><p className="admin-kpi__value">{stats.orders.value}</p><Variation {...stats.orders} /></div>
+        <div className="admin-kpi"><p className="admin-kpi__label">Panier moyen</p><p className="admin-kpi__value">{formatPrice(stats.avgOrder.value)}</p><Variation {...stats.avgOrder} /></div>
+        <div className="admin-kpi"><p className="admin-kpi__label">Annulations</p><p className="admin-kpi__value">{stats.cancelled}</p>
+          <span className="admin-kpi__change none">{totalStatuts ? Math.round((stats.cancelled / totalStatuts) * 100) : 0} % des commandes</span></div>
+        <div className="admin-kpi"><p className="admin-kpi__label">Clients</p><p className="admin-kpi__value">{stats.clients.total}</p>
+          <span className="admin-kpi__change none">+{stats.clients.value} sur la période</span></div>
       </div>
 
-      <div className="admin-stats__grid">
-        {/* Revenue chart */}
-        <div className="admin-stats__block admin-stats__block--wide">
-          <div className="admin-block__header">
-            <h3 className="admin-block__title">Revenus journaliers</h3>
-            <span style={{fontSize:"11px",color:"var(--text-muted)"}}>{formatPrice(totalRevenue)} cette semaine</span>
-          </div>
-          <div className="admin-stats__chart">
-            {revenueData.map(d => (
-              <div key={d.day} className="admin-stats__bar-wrap">
-                <span className="admin-stats__bar-val">{(d.value/1000).toFixed(0)}k</span>
-                <div
-                  className="admin-stats__bar"
-                  style={{height: maxRevenue ? `${(d.value/maxRevenue)*140}px` : 0}}
-                />
-                <span className="admin-stats__bar-day">{d.day}</span>
-              </div>
-            ))}
-          </div>
-        </div>
+      <div className="admin-card">
+        <p className="admin-card__title">Chiffre d'affaires par jour <span className="admin-muted">{commandes} commande(s)</span></p>
+        <RevenueBars data={revenue} />
+      </div>
 
-        {/* Order status breakdown */}
-        <div className="admin-stats__block">
-          <div className="admin-block__header">
-            <h3 className="admin-block__title">Statuts commandes</h3>
-          </div>
-          <div className="admin-stats__donut-wrap">
-            {Object.entries(statusCounts).map(([status, count]) => (
-              <div key={status} className="admin-stats__donut-row">
-                <div className="admin-stats__donut-bar-wrap">
-                  <span className="admin-stats__donut-label">
-                    {status === 'pending' && 'En attente'}
-                    {status === 'confirmed' && 'Confirmée'}
-                    {status === 'shipped' && 'Expédiée'}
-                    {status === 'delivered' && 'Livrée'}
-                    {status === 'cancelled' && 'Annulée'}
-                  </span>
-                  <div className="admin-stats__donut-bar-bg">
-                    <div
-                      className="admin-stats__donut-bar-fill"
-                      style={{
-                        width: totalOrders ? `${(count / totalOrders) * 100}%` : 0,
-                        background: statusColors[status] || '#666',
-                      }}
-                    />
-                  </div>
-                </div>
-                <span className="admin-stats__donut-count" style={{color: statusColors[status] || '#666'}}>
-                  {count}
-                </span>
-              </div>
-            ))}
-          </div>
+      <div className="admin-grid-2">
+        <div className="admin-card">
+          <p className="admin-card__title">Ventes par catégorie</p>
+          <HBars rows={stats.sales_by_category} valueKey="revenue" format={(r) => `${formatPrice(r.revenue)} · ${r.quantity} art.`} />
         </div>
-
-        {/* Category revenue */}
-        <div className="admin-stats__block">
-          <div className="admin-block__header">
-            <h3 className="admin-block__title">Revenus par catégorie</h3>
-          </div>
-          <div className="admin-stats__cats">
-            {catData.map(cat => (
-              <div key={cat.name} className="admin-stats__cat-row">
-                <div className="admin-stats__cat-info">
-                  <span className="admin-stats__cat-name">{cat.name}</span>
-                  <span className="admin-stats__cat-count">{cat.count} produits</span>
-                </div>
-                <div className="admin-stats__cat-bar-bg">
-                  <div
-                    className="admin-stats__cat-bar-fill"
-                    style={{
-                      width: maxCatRevenue ? `${(cat.revenue / maxCatRevenue) * 100}%` : 0
-                    }}
-                  />
-                </div>
-                <span className="admin-stats__cat-revenue">{formatPrice(cat.revenue)}</span>
-              </div>
-            ))}
-          </div>
+        <div className="admin-card">
+          <p className="admin-card__title">Produits les plus vendus</p>
+          <HBars rows={stats.top_products} valueKey="quantity" format={(r) => `${r.quantity} vendus`} />
         </div>
+      </div>
 
-        {/* Top products */}
-        <div className="admin-stats__block admin-stats__block--wide">
-          <div className="admin-block__header">
-            <h3 className="admin-block__title">Top 5 produits vendus</h3>
-          </div>
-          <table className="admin-table">
-            <thead>
-              <tr><th>#</th><th>Produit</th><th>Catégorie</th><th>Prix</th><th>Vendus</th><th>CA généré</th></tr>
-            </thead>
-            <tbody>
-              {topProducts.length === 0 ? (
-                <tr><td colSpan="6" style={{textAlign:"center"}}>Aucun produit vendu</td></tr>
-              ) : (
-                topProducts.map((p, i) => (
-                  <tr key={p.id}>
-                    <td style={{color:"var(--gold)",fontFamily:"'Cormorant Garamond',serif",fontSize:"18px"}}>{i+1}</td>
-                    <td>{p.name}</td>
-                    <td className="admin-table__muted">{p.category}</td>
-                    <td className="admin-table__price">{formatPrice(p.price)}</td>
-                    <td className="admin-table__muted">{p.sold || 0}</td>
-                    <td className="admin-table__price">{formatPrice((p.sold || 0) * p.price)}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+      <div className="admin-grid-2">
+        <div className="admin-card">
+          <p className="admin-card__title">Commandes par statut</p>
+          <HBars rows={Object.entries(stats.status_breakdown).map(([k, n]) => ({ name: STATUS[k].label, n }))}
+            valueKey="n" format={(r) => `${r.n} (${totalStatuts ? Math.round((r.n / totalStatuts) * 100) : 0} %)`} />
+        </div>
+        <div className="admin-card">
+          <p className="admin-card__title">Stock bas ({stats.low_stock_count})</p>
+          {stats.low_stock.length === 0 ? <p className="admin-muted">Aucun produit sous son seuil d'alerte.</p> : (
+            <table className="admin-table"><tbody>
+              {stats.low_stock.map((p) => (
+                <tr key={p.id}><td>{p.name}</td><td style={{ color: p.stock === 0 ? "#cc4444" : "var(--warning-text)" }}>{p.stock === 0 ? "Rupture" : `${p.stock} restant(s)`}</td><td className="admin-muted">seuil {p.threshold}</td></tr>
+              ))}
+            </tbody></table>
+          )}
         </div>
       </div>
     </div>

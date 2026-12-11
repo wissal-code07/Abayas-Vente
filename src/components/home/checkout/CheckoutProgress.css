@@ -44,7 +44,7 @@
 .checkout-progress__step--current .checkout-progress__num {
   border-color: var(--gold);
   background: var(--gold);
-  color: var(--dark);
+  color: var(--on-gold);
   font-weight: 600;
 }
 

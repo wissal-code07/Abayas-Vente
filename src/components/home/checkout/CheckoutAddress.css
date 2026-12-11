@@ -15,7 +15,7 @@
   height: 36px;
   border-radius: 50%;
   background: var(--gold);
-  color: var(--dark);
+  color: var(--on-gold);
   font-size: 16px;
   font-weight: 600;
   display: flex;
@@ -29,7 +29,7 @@
   width: 100%;
   padding: 16px;
   background: var(--gold);
-  color: var(--dark);
+  color: var(--on-gold);
   border: none;
   font-family: 'Jost', sans-serif;
   font-size: 11px;
@@ -139,7 +139,7 @@
 .checkout-address__input:focus { border-color: var(--gold); }
 .checkout-address__select { cursor: pointer; }
 .checkout-address__select option { background: var(--dark3); }
-.checkout-address__error { font-size: 11px; color: #cc6666; }
+.checkout-address__error { font-size: 11px; color: var(--error-text); }
 
 @media (max-width: 480px) {
   .checkout-address__row { grid-template-columns: 1fr; }

@@ -1,45 +1,38 @@
 import axios from "axios";
 
-const BASE_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api";
+export const BASE_URL = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api").replace(/\/$/, "");
 
-const api = axios.create({
-  baseURL: BASE_URL,
-  headers: { "Content-Type": "application/json" },
+const api = axios.create({ baseURL: BASE_URL, timeout: 30000 });
+
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem("access_token");
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
 });
 
-api.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem("access_token");
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
+let refreshing = null;
 
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
-    const originalRequest = error.config;
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      originalRequest._retry = true;
+    const original = error.config;
+    const refreshToken = localStorage.getItem("refresh_token");
+    const isAuthCall = original?.url?.includes("/users/login");
+    if (error.response?.status === 401 && !original._retry && !isAuthCall && refreshToken) {
+      original._retry = true;
       try {
-        const refreshToken = localStorage.getItem("refresh_token");
-        if (!refreshToken) throw new Error("No refresh token");
-        const response = await axios.post(`${BASE_URL}/users/login/refresh/`, {
-          refresh: refreshToken,
-        });
-        const newAccessToken = response.data.access;
-        localStorage.setItem("access_token", newAccessToken);
-        originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
-        return api(originalRequest);
+        refreshing = refreshing || axios.post(`${BASE_URL}/users/login/refresh/`, { refresh: refreshToken });
+        const { data } = await refreshing;
+        localStorage.setItem("access_token", data.access);
+        if (data.refresh) localStorage.setItem("refresh_token", data.refresh);
+        original.headers.Authorization = `Bearer ${data.access}`;
+        return api(original);
       } catch {
-        localStorage.removeItem("access_token");
-        localStorage.removeItem("refresh_token");
-        localStorage.removeItem("user");
-        window.location.href = "/";
-        return Promise.reject(error);
+        // Session expirée : on se déconnecte sans perdre la page ni le panier
+        ["access_token", "refresh_token", "user"].forEach((k) => localStorage.removeItem(k));
+        window.dispatchEvent(new Event("session-expired"));
+      } finally {
+        refreshing = null;
       }
     }
     return Promise.reject(error);

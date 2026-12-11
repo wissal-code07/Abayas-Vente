@@ -171,7 +171,7 @@
 
 .admin-table__btn:hover {
   background: var(--gold);
-  color: var(--dark);
+  color: var(--on-gold);
 }
 
 /* ── Pagination ── */
